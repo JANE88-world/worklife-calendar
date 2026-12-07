@@ -1105,13 +1105,10 @@ button {
 }
 
   </style>
-
-  <!-- Google Identity Services for optional client-side Google Calendar sync (non-blocking for offline) -->
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
   <div class="app-shell">
-    <!-- Frosted Top Navigation Bar (Apple Calendar style: Title + Sync Pill + Top-Right Add) -->
+    <!-- Frosted Top Navigation Bar -->
     <header class="top-nav">
       <div>
         <h1 id="navTitle" class="top-nav-title">今日聚焦</h1>
@@ -1120,7 +1117,7 @@ button {
       <div class="top-nav-actions">
         <button id="btnTopSync" class="sync-pill" type="button" aria-label="同步状态">
           <span id="topSyncDot" class="sync-dot"></span>
-          <span id="topSyncText">本地</span>
+          <span id="topSyncText">未连云端</span>
         </button>
         <button id="fabAdd" class="top-add-btn" type="button" aria-label="新建事项">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
@@ -1479,412 +1476,98 @@ function parseICS(icsText) {
     return { exportTasksToICS, parseICS, inferSlotFromTime };
   })();
 
-  const __GSYNC__ = (function() {
-    const { inferSlotFromTime } = __ICS__;
+  const __GAS__ = (function() {
 /**
- * Client-side Google Calendar API v3 Bidirectional Sync
- * Uses Google Identity Services (OAuth 2.0 Implicit Token Client) — Zero backend required.
+ * Client-side adapter for Google Apps Script Cloud + Google Calendar Sync
+ * Uses text/plain POST to avoid CORS preflight with script.google.com Web Apps.
  */
 
-const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar';
-const API_BASE = 'https://www.googleapis.com/calendar/v3';
+async function testAppsScriptConnection(scriptUrl, secretKey) {
+  const url = String(scriptUrl || '').trim();
+  const key = String(secretKey || '').trim();
+  if (!url) throw new Error('请先填入 Apps Script Web 应用网址');
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(url)) {
+    throw new Error('网址格式不正确，应以 https://script.google.com/macros/s/ 开头、/exec 结尾');
+  }
+  if (!key) throw new Error('请先填入你在脚本中设置的访问口令');
 
-function pad2(n) {
-  return String(n).padStart(2, '0');
-}
-
-function formatLocalDate(d) {
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-}
-
-function addDaysStr(dateStr, delta) {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const dt = new Date(y, m - 1, d + delta);
-  return formatLocalDate(dt);
-}
-
-function buildTimezoneOffset(dateObj) {
-  const offsetMin = -dateObj.getTimezoneOffset();
-  const sign = offsetMin >= 0 ? '+' : '-';
-  const abs = Math.abs(offsetMin);
-  return `${sign}${pad2(Math.floor(abs / 60))}:${pad2(abs % 60)}`;
-}
-
-function isGsiLoaded() {
-  return Boolean(window.google && window.google.accounts && window.google.accounts.oauth2);
-}
-
-function requestGoogleAccessToken(clientId, promptMode = 'consent') {
-  return new Promise((resolve, reject) => {
-    if (!clientId || !clientId.trim()) {
-      reject(new Error('请先填写你的 Google OAuth Client ID'));
-      return;
-    }
-    if (!isGsiLoaded()) {
-      reject(new Error('Google 登录组件未加载（请检查网络是否可访问 Google 服务）'));
-      return;
-    }
-
-    try {
-      const tokenClient = window.google.accounts.oauth2.initTokenClient({
-        client_id: clientId.trim(),
-        scope: CALENDAR_SCOPE,
-        callback: (resp) => {
-          if (resp.error) {
-            reject(new Error(resp.error_description || resp.error));
-            return;
-          }
-          resolve({
-            accessToken: resp.access_token,
-            expiresAt: Date.now() + (Number(resp.expires_in || 3500) - 60) * 1000
-          });
-        },
-        error_callback: (err) => {
-          reject(new Error(err?.message || 'Google 授权窗口已取消或被拦截'));
-        }
-      });
-
-      tokenClient.requestAccessToken({ prompt: promptMode });
-    } catch (e) {
-      reject(e);
-    }
-  });
-}
-
-async function gcalFetch(token, path, options = {}) {
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      ...(options.headers || {})
-    }
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: 'ping', key })
   });
 
-  if (res.status === 204) return null;
   if (!res.ok) {
-    let detail = `HTTP ${res.status}`;
-    try {
-      const errJson = await res.json();
-      detail = errJson?.error?.message || detail;
-    } catch (_) {}
-    const err = new Error(detail);
-    err.status = res.status;
-    throw err;
+    throw new Error(`HTTP ${res.status}，请确认部署权限已设为「任何人」`);
   }
-  return res.json();
+
+  const data = await res.json();
+  if (!data.ok) {
+    throw new Error(data.error || '连接失败');
+  }
+  return data;
 }
 
-async function fetchGoogleCalendars(token) {
-  const data = await gcalFetch(token, '/users/me/calendarList?minAccessRole=writer');
-  return (data.items || []).map((c) => ({
-    id: c.id,
-    summary: c.primary ? `${c.summary}（主日历）` : c.summary,
-    primary: Boolean(c.primary)
-  }));
-}
-
-function taskToGoogleEventBody(task, includeDomainTag) {
-  const prefix = includeDomainTag ? (task.domain === 'work' ? '[工作] ' : '[生活] ') : '';
-  const donePrefix = task.done ? '✓ ' : '';
-  const summary = `${donePrefix}${prefix}${task.title}`;
-
-  const descParts = [];
-  if (task.category) descParts.push(`标签：${task.category}`);
-  if (task.priority === 'high') descParts.push('优先级：核心优先');
-  if (task.note) descParts.push(task.note);
-
-  const body = {
-    summary,
-    description: descParts.join('\n'),
-    extendedProperties: {
-      private: {
-        worklifeApp: '1',
-        localId: task.id,
-        domain: task.domain,
-        category: task.category || '',
-        priority: task.priority || 'medium',
-        slot: task.slot || 'allday',
-        done: task.done ? '1' : '0'
-      }
-    }
-  };
-
-  if (task.time) {
-    const [y, m, d] = task.date.split('-').map(Number);
-    const [hh, mm] = task.time.split(':').map(Number);
-    const startDt = new Date(y, m - 1, d, hh, mm, 0);
-    const endDt = new Date(startDt.getTime() + 60 * 60 * 1000);
-    const tz = buildTimezoneOffset(startDt);
-
-    body.start = {
-      dateTime: `${formatLocalDate(startDt)}T${pad2(startDt.getHours())}:${pad2(startDt.getMinutes())}:00${tz}`
-    };
-    body.end = {
-      dateTime: `${formatLocalDate(endDt)}T${pad2(endDt.getHours())}:${pad2(endDt.getMinutes())}:00${tz}`
-    };
-  } else {
-    body.start = { date: task.date };
-    body.end = { date: addDaysStr(task.date, 1) };
-  }
-
-  return body;
-}
-
-function googleEventToTaskFields(ev, calendarId, workCalId, lifeCalId) {
-  const priv = ev.extendedProperties?.private || {};
-  let summary = (ev.summary || '未命名 Google 日程').trim();
-  let done = priv.done === '1';
-
-  if (/^[✓✔]\s*/.test(summary)) {
-    done = true;
-    summary = summary.replace(/^[✓✔]\s*/, '').trim();
-  }
-
-  let domain = priv.domain;
-  if (!domain) {
-    if (workCalId !== lifeCalId) {
-      domain = calendarId === lifeCalId ? 'life' : 'work';
-    } else if (/^\[生活\]/.test(summary)) {
-      domain = 'life';
-    } else if (/^\[工作\]/.test(summary)) {
-      domain = 'work';
-    } else {
-      domain = 'work';
-    }
-  }
-
-  const cleanTitle = summary.replace(/^\[(工作|生活)\]\s*/, '').trim();
-
-  let date = '';
-  let time = '';
-  if (ev.start?.date) {
-    date = ev.start.date;
-  } else if (ev.start?.dateTime) {
-    const dt = new Date(ev.start.dateTime);
-    date = formatLocalDate(dt);
-    time = `${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`;
-  }
-
-  const slot = priv.slot || inferSlotFromTime(time);
-
-  // Clean description lines generated by app
-  let note = (ev.description || '').trim();
-  if (priv.worklifeApp === '1') {
-    note = note
-      .split('\n')
-      .filter((line) => !line.startsWith('标签：') && !line.startsWith('优先级：'))
-      .join('\n')
-      .trim();
-  }
-
-  return {
-    title: cleanTitle || '未命名日程',
-    domain,
-    category: priv.category || (domain === 'work' ? 'Google 工作' : 'Google 生活'),
-    date,
-    time,
-    slot,
-    priority: priv.priority || 'medium',
-    done,
-    note,
-    googleEventId: ev.id,
-    googleCalendarId: calendarId,
-    googleUpdated: ev.updated ? Date.parse(ev.updated) : Date.now()
-  };
-}
-
-/**
- * Full bidirectional sync between local tasks and selected Google Calendar(s)
- */
-async function syncWithGoogleCalendar({
-  token,
+async function syncWithAppsScript({
+  scriptUrl,
+  secretKey,
   tasks,
-  deletedGoogleEvents = [],
-  workCalId = 'primary',
-  lifeCalId = 'primary',
-  uidFn
+  memos,
+  memoTimestamps,
+  deletedIds,
+  deletedGoogleEvents
 }) {
-  const nextTasks = tasks.map((t) => ({ ...t }));
-  const remainingDeletes = [];
-  const stats = {
-    pulledNew: 0,
-    pulledUpdated: 0,
-    pushedCreated: 0,
-    pushedUpdated: 0,
-    pushedDeleted: 0
-  };
-
-  const sameCalendar = workCalId === lifeCalId;
-
-  // 1. Push pending local deletions
-  for (const del of deletedGoogleEvents) {
-    try {
-      await gcalFetch(
-        token,
-        `/calendars/${encodeURIComponent(del.calendarId || 'primary')}/events/${encodeURIComponent(del.eventId)}`,
-        { method: 'DELETE' }
-      );
-      stats.pushedDeleted++;
-    } catch (err) {
-      if (err.status === 404 || err.status === 410) {
-        stats.pushedDeleted++;
-      } else {
-        remainingDeletes.push(del);
-      }
-    }
+  const url = String(scriptUrl || '').trim();
+  const key = String(secretKey || '').trim();
+  if (!url || !key) {
+    throw new Error('请先在「同步」页填写 Apps Script 网址与访问口令');
   }
 
-  // 2. Pull remote events in [-30d, +90d]
-  const now = new Date();
-  const timeMin = new Date(now.getTime() - 30 * 86400 * 1000).toISOString();
-  const timeMax = new Date(now.getTime() + 90 * 86400 * 1000).toISOString();
-  const calIdsToPull = sameCalendar ? [workCalId] : [workCalId, lifeCalId];
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({
+      action: 'sync',
+      key,
+      tasks,
+      memos,
+      memoTimestamps,
+      deletedIds,
+      deletedGoogleEvents
+    })
+  });
 
-  const remoteSeenIds = new Set();
-
-  for (const calId of calIdsToPull) {
-    const query = new URLSearchParams({
-      singleEvents: 'true',
-      orderBy: 'startTime',
-      timeMin,
-      timeMax,
-      maxResults: '250'
-    });
-
-    const data = await gcalFetch(
-      token,
-      `/calendars/${encodeURIComponent(calId)}/events?${query.toString()}`
-    );
-
-    for (const ev of data.items || []) {
-      if (ev.status === 'cancelled') continue;
-      if (!ev.start || (!ev.start.date && !ev.start.dateTime)) continue;
-      remoteSeenIds.add(ev.id);
-
-      const parsed = googleEventToTaskFields(ev, calId, workCalId, lifeCalId);
-      const localIdx = nextTasks.findIndex(
-        (t) => t.googleEventId === ev.id || (ev.extendedProperties?.private?.localId && t.id === ev.extendedProperties.private.localId)
-      );
-
-      if (localIdx === -1) {
-        nextTasks.push({
-          id: uidFn(),
-          ...parsed,
-          updatedAt: parsed.googleUpdated
-        });
-        stats.pulledNew++;
-      } else {
-        const localTask = nextTasks[localIdx];
-        const localUpdated = localTask.updatedAt || 0;
-        // Remote wins only if strictly newer than local edit (with 2s grace window)
-        if (parsed.googleUpdated > localUpdated + 2000) {
-          nextTasks[localIdx] = {
-            ...localTask,
-            ...parsed,
-            updatedAt: parsed.googleUpdated
-          };
-          stats.pulledUpdated++;
-        } else if (!localTask.googleEventId) {
-          localTask.googleEventId = ev.id;
-          localTask.googleCalendarId = calId;
-        }
-      }
-    }
+  if (!res.ok) {
+    throw new Error(`同步请求失败 (HTTP ${res.status})`);
   }
 
-  // 3. Push local scheduled tasks (create or patch)
-  for (let i = 0; i < nextTasks.length; i++) {
-    const t = nextTasks[i];
-    if (!t.date) continue; // Inbox (unscheduled) tasks stay local until dated
-
-    const targetCalId = t.domain === 'life' ? lifeCalId : workCalId;
-    const body = taskToGoogleEventBody(t, sameCalendar);
-
-    if (!t.googleEventId) {
-      const created = await gcalFetch(
-        token,
-        `/calendars/${encodeURIComponent(targetCalId)}/events`,
-        {
-          method: 'POST',
-          body: JSON.stringify(body)
-        }
-      );
-      const gTime = created.updated ? Date.parse(created.updated) : Date.now();
-      nextTasks[i] = {
-        ...t,
-        googleEventId: created.id,
-        googleCalendarId: targetCalId,
-        googleUpdated: gTime,
-        updatedAt: gTime
-      };
-      stats.pushedCreated++;
-    } else if ((t.updatedAt || 0) > (t.googleUpdated || 0) + 1000) {
-      // If user moved task between Work & Life calendars, delete old & recreate in target calendar
-      const oldCalId = t.googleCalendarId || targetCalId;
-      if (oldCalId !== targetCalId) {
-        try {
-          await gcalFetch(
-            token,
-            `/calendars/${encodeURIComponent(oldCalId)}/events/${encodeURIComponent(t.googleEventId)}`,
-            { method: 'DELETE' }
-          );
-        } catch (_) {}
-        const created = await gcalFetch(
-          token,
-          `/calendars/${encodeURIComponent(targetCalId)}/events`,
-          { method: 'POST', body: JSON.stringify(body) }
-        );
-        const gTime = created.updated ? Date.parse(created.updated) : Date.now();
-        nextTasks[i] = {
-          ...t,
-          googleEventId: created.id,
-          googleCalendarId: targetCalId,
-          googleUpdated: gTime,
-          updatedAt: gTime
-        };
-      } else {
-        const updated = await gcalFetch(
-          token,
-          `/calendars/${encodeURIComponent(targetCalId)}/events/${encodeURIComponent(t.googleEventId)}`,
-          { method: 'PATCH', body: JSON.stringify(body) }
-        );
-        const gTime = updated.updated ? Date.parse(updated.updated) : Date.now();
-        nextTasks[i] = {
-          ...t,
-          googleUpdated: gTime,
-          updatedAt: gTime
-        };
-      }
-      stats.pushedUpdated++;
-    }
+  const data = await res.json();
+  if (!data.ok) {
+    throw new Error(data.error || '服务端同步失败');
   }
-
-  return {
-    tasks: nextTasks,
-    deletedGoogleEvents: remainingDeletes,
-    stats
-  };
+  return data;
 }
 
-    return { isGsiLoaded, requestGoogleAccessToken, fetchGoogleCalendars, syncWithGoogleCalendar };
+    return { testAppsScriptConnection, syncWithAppsScript };
   })();
 
   (function() {
     const { exportTasksToICS, parseICS, inferSlotFromTime } = __ICS__;
-    const { isGsiLoaded, requestGoogleAccessToken, fetchGoogleCalendars, syncWithGoogleCalendar } = __GSYNC__;
+    const { testAppsScriptConnection, syncWithAppsScript } = __GAS__;
 
 
 const KEYS = {
   TASKS: 'wl_ios_tasks_v1',
   MEMOS: 'wl_ios_memos_v1',
+  MEMO_TS: 'wl_ios_memo_ts_v1',
+  DELETED_IDS: 'wl_ios_deleted_ids_v1',
   DELETED_GCAL: 'wl_ios_deleted_gcal_v1',
   SETTINGS: 'wl_ios_settings_v1',
   INSTALL_DISMISSED: 'wl_ios_install_dismissed_v1'
 };
 
-const WORK_CATS = ['深度研究', '晨会/路演', '模型/数据', '客户服务', '日常跟踪'];
-const LIFE_CATS = ['健康运动', '个人兴趣', '旅行规划', '陪伴与生活', '生活琐事'];
+const WORK_CATS = ['核心推进', '会议沟通', '文档整理', '常规跟进', '学习提升'];
+const LIFE_CATS = ['健康运动', '兴趣爱好', '旅行出行', '陪伴生活', '生活琐事'];
 const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'];
 const SLOTS = {
   morning: { label: '上午 · 核心深度', icon: '☀️' },
@@ -1942,40 +1625,27 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+// Completely neutral, privacy-safe starter examples
 function createStarterTasks() {
   const today = getTodayStr();
-  const mon = getMondayStr(today);
   const now = Date.now();
   return [
     {
       id: uid(),
-      title: '12月晨会纪要与核心要点整理',
+      title: '梳理今日最核心的 1—2 项工作目标',
       domain: 'work',
-      category: '晨会/路演',
+      category: '核心推进',
       date: today,
       slot: 'morning',
-      time: '08:30',
-      priority: 'high',
-      done: true,
-      note: '确认本周发言重点与数据口径',
-      updatedAt: now
-    },
-    {
-      id: uid(),
-      title: '重点公司盈利预测与估值模型复核',
-      domain: 'work',
-      category: '深度研究',
-      date: today,
-      slot: 'afternoon',
-      time: '14:00',
+      time: '09:30',
       priority: 'high',
       done: false,
-      note: '核对主营业务拆分与敏感性分析',
+      note: '点我可编辑或删除，也可在「同步」页清空示例',
       updatedAt: now
     },
     {
       id: uid(),
-      title: '晚间拉伸 30 分钟 + 散步放空',
+      title: '晚间运动拉伸或散步 30 分钟',
       domain: 'life',
       category: '健康运动',
       date: today,
@@ -1983,85 +1653,20 @@ function createStarterTasks() {
       time: '19:30',
       priority: 'medium',
       done: false,
-      note: '放下工作消息，切换到生活节奏',
+      note: '给下班后的生活留一点空白',
       updatedAt: now
     },
     {
       id: uid(),
-      title: '行业月报核心数据图与边际变化更新',
-      domain: 'work',
-      category: '深度研究',
-      date: addDays(today, 1),
-      slot: 'morning',
-      time: '09:30',
-      priority: 'high',
-      done: false,
-      note: '对比各子行业景气与订单兑现',
-      updatedAt: now
-    },
-    {
-      id: uid(),
-      title: '晚间国画临摹练习（45 分钟）',
+      title: '把暂未确定日期的想法放进这里',
       domain: 'life',
-      category: '个人兴趣',
-      date: addDays(today, 1),
-      slot: 'evening',
-      time: '20:30',
-      priority: 'medium',
-      done: false,
-      note: '专注笔法与调墨，不赶进度',
-      updatedAt: now
-    },
-    {
-      id: uid(),
-      title: '周四晚间留白 · 共进晚餐',
-      domain: 'life',
-      category: '陪伴与生活',
-      date: addDays(mon, 3),
-      slot: 'evening',
-      time: '19:00',
-      priority: 'high',
-      done: false,
-      note: '提前收尾工作，不带电脑出门',
-      updatedAt: now
-    },
-    {
-      id: uid(),
-      title: '整理欧洲自由行博物馆参观顺序与预约',
-      domain: 'life',
-      category: '旅行规划',
-      date: addDays(mon, 5),
-      slot: 'morning',
-      time: '10:30',
-      priority: 'medium',
-      done: false,
-      note: '核对奥赛、橘园等核心展馆时间',
-      updatedAt: now
-    },
-    {
-      id: uid(),
-      title: '2027 宏观与策略头部卖方观点汇总',
-      domain: 'work',
-      category: '深度研究',
+      category: '兴趣爱好',
       date: '',
       slot: 'allday',
       time: '',
-      priority: 'medium',
+      priority: 'low',
       done: false,
-      note: '未排期灵感箱，可随时一键排入今天',
-      updatedAt: now
-    },
-    {
-      id: uid(),
-      title: '预约年度体检',
-      domain: 'life',
-      category: '健康运动',
-      date: '',
-      slot: 'allday',
-      time: '',
-      priority: 'medium',
-      done: false,
-      note: '找一个相对清闲的工作日上午',
+      note: '未排期灵感箱：随时可一键「排入今天」',
       updatedAt: now
     }
   ];
@@ -2083,19 +1688,21 @@ const state = {
   listSearch: '',
   tasks: [],
   memos: {},
+  memoTimestamps: {},
+  deletedIds: {},
   deletedGoogleEvents: [],
   settings: {
     theme: 'auto',
-    googleClientId: '',
-    workCalendarId: 'primary',
-    lifeCalendarId: 'primary',
-    lastSyncAt: ''
+    appsScriptUrl: '',
+    appsScriptKey: '',
+    autoSync: true,
+    lastSyncAt: '',
+    lastSyncMs: 0,
+    lastSyncSummary: ''
   },
-  // Runtime Google OAuth memory state (access token is kept in memory only for security)
-  googleToken: '',
-  googleTokenExpiresAt: 0,
-  googleCalendars: [],
   isSyncing: false,
+  lastSyncError: '',
+  showSecretKey: false,
   guideOpen: false,
   confirmClearStep: false
 };
@@ -2103,6 +1710,7 @@ const state = {
 // Form Modal state
 let formDomain = 'work';
 let formPrio = 'medium';
+let autoSyncTimer = null;
 
 function loadAll() {
   try {
@@ -2115,6 +1723,16 @@ function loadAll() {
     state.memos = JSON.parse(localStorage.getItem(KEYS.MEMOS) || '{}') || {};
   } catch {
     state.memos = {};
+  }
+  try {
+    state.memoTimestamps = JSON.parse(localStorage.getItem(KEYS.MEMO_TS) || '{}') || {};
+  } catch {
+    state.memoTimestamps = {};
+  }
+  try {
+    state.deletedIds = JSON.parse(localStorage.getItem(KEYS.DELETED_IDS) || '{}') || {};
+  } catch {
+    state.deletedIds = {};
   }
   try {
     state.deletedGoogleEvents = JSON.parse(localStorage.getItem(KEYS.DELETED_GCAL) || '[]') || [];
@@ -2133,6 +1751,8 @@ function saveAll() {
   try {
     localStorage.setItem(KEYS.TASKS, JSON.stringify(state.tasks));
     localStorage.setItem(KEYS.MEMOS, JSON.stringify(state.memos));
+    localStorage.setItem(KEYS.MEMO_TS, JSON.stringify(state.memoTimestamps));
+    localStorage.setItem(KEYS.DELETED_IDS, JSON.stringify(state.deletedIds));
     localStorage.setItem(KEYS.DELETED_GCAL, JSON.stringify(state.deletedGoogleEvents));
     localStorage.setItem(KEYS.SETTINGS, JSON.stringify(state.settings));
   } catch {}
@@ -2147,7 +1767,7 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.remove('hidden');
   clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => el.classList.add('hidden'), 2400);
+  showToast._t = setTimeout(() => el.classList.add('hidden'), 2600);
 }
 
 function sortTasks(list) {
@@ -2169,8 +1789,78 @@ function isStandalonePWA() {
   return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 }
 
-function hasValidGoogleToken() {
-  return Boolean(state.googleToken && Date.now() < state.googleTokenExpiresAt);
+function isCloudConfigured() {
+  return Boolean(state.settings.appsScriptUrl.trim() && state.settings.appsScriptKey.trim());
+}
+
+// =========================================================================
+// Cloud Sync Engine (Google Apps Script: Calendar + Drive Backup)
+// =========================================================================
+
+function scheduleAutoSync() {
+  if (!isCloudConfigured() || !state.settings.autoSync) return;
+  clearTimeout(autoSyncTimer);
+  autoSyncTimer = setTimeout(() => {
+    runCloudSync({ silent: true });
+  }, 1600);
+}
+
+async function runCloudSync({ silent = false } = {}) {
+  if (state.isSyncing) return;
+  if (!isCloudConfigured()) {
+    if (!silent) {
+      state.tab = 'settings';
+      state.guideOpen = true;
+      render();
+      showToast('请先填写 Apps Script 网址和访问口令');
+    }
+    return;
+  }
+  if (!navigator.onLine) {
+    if (!silent) showToast('当前离线，已保存在手机本地，联网后自动同步');
+    return;
+  }
+
+  state.isSyncing = true;
+  state.lastSyncError = '';
+  renderTopNav();
+
+  try {
+    const res = await syncWithAppsScript({
+      scriptUrl: state.settings.appsScriptUrl,
+      secretKey: state.settings.appsScriptKey,
+      tasks: state.tasks,
+      memos: state.memos,
+      memoTimestamps: state.memoTimestamps,
+      deletedIds: state.deletedIds,
+      deletedGoogleEvents: state.deletedGoogleEvents
+    });
+
+    if (Array.isArray(res.tasks)) state.tasks = res.tasks;
+    if (res.memos && typeof res.memos === 'object') state.memos = res.memos;
+    if (res.memoTimestamps && typeof res.memoTimestamps === 'object') state.memoTimestamps = res.memoTimestamps;
+    if (res.deletedIds && typeof res.deletedIds === 'object') state.deletedIds = res.deletedIds;
+    state.deletedGoogleEvents = [];
+
+    const now = new Date();
+    state.settings.lastSyncAt = `${pad2(now.getMonth() + 1)}/${pad2(now.getDate())} ${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+    state.settings.lastSyncMs = Date.now();
+    const s = res.stats || {};
+    state.settings.lastSyncSummary = `拉取 ${(s.pulledNew || 0) + (s.pulledUpdated || 0)} 条 · 推送 ${(s.pushedCreated || 0) + (s.pushedUpdated || 0)} 条`;
+    saveAll();
+
+    if (!silent) {
+      showToast(`云同步完成（${state.settings.lastSyncSummary}）`);
+    }
+  } catch (err) {
+    state.lastSyncError = err.message || '同步失败';
+    if (!silent) {
+      showToast(`同步失败：${state.lastSyncError}`);
+    }
+  } finally {
+    state.isSyncing = false;
+    render();
+  }
 }
 
 // =========================================================================
@@ -2197,20 +1887,21 @@ function renderTopNav() {
   if (state.isSyncing) {
     dot.classList.add('syncing');
     txt.textContent = '同步中...';
-  } else if (hasValidGoogleToken()) {
+  } else if (isCloudConfigured() && !state.lastSyncError) {
     dot.classList.add('connected');
-    txt.textContent = 'Google 已连';
-  } else if (state.settings.googleClientId) {
-    txt.textContent = '点击同步';
+    txt.textContent = '云同步';
+  } else if (isCloudConfigured() && state.lastSyncError) {
+    dot.style.background = 'var(--danger)';
+    txt.textContent = '同步重试';
   } else {
-    txt.textContent = '本地模式';
+    dot.style.background = '';
+    txt.textContent = '未连云端';
   }
 
   document.querySelectorAll('.tab-btn').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.tab === state.tab);
   });
 
-  // Hide top + button on Settings tab
   const fabEl = document.getElementById('fabAdd');
   if (fabEl) fabEl.classList.toggle('hidden', state.tab === 'settings');
 }
@@ -2266,7 +1957,7 @@ function renderTodayView() {
 
   let groupedHtml = '';
   if (tasks.length === 0) {
-    groupedHtml = `<div class="card empty-state">今天还没有安排事项，点击下方输入框或右下角「+」开始规划工作与生活。</div>`;
+    groupedHtml = `<div class="card empty-state">今天还没有安排事项，点击下方输入框或右上角「+」开始规划工作与生活。</div>`;
   } else if (state.todayGroupBy === 'slot') {
     groupedHtml = ['morning', 'afternoon', 'evening', 'allday']
       .map((slotKey) => {
@@ -2318,7 +2009,6 @@ function renderTodayView() {
       </div>
     ` : ''}
 
-    <!-- Balance & Progress Hero Card -->
     <section class="card hero-card">
       <div class="hero-metrics">
         <div class="hero-date">${formatDateCN(todayStr)}</div>
@@ -2346,7 +2036,6 @@ function renderTodayView() {
       </div>
     </section>
 
-    <!-- Quick Inline Add -->
     <section class="card quick-add">
       <form id="todayQuickForm" class="quick-add-row">
         <input id="todayQuickInput" class="input-pill" type="text" placeholder="快速记一件今日事项..." />
@@ -2364,14 +2053,12 @@ function renderTodayView() {
       </div>
     </section>
 
-    <!-- Today's Task Sections -->
     ${groupedHtml}
 
-    <!-- Daily Memo -->
     <section class="card">
       <div class="section-head" style="padding:0 0 6px;">
         <span>今日随记 / 下班边界提醒</span>
-        <span style="font-weight:400;font-size:11.5px;">自动保存</span>
+        <span style="font-weight:400;font-size:11.5px;">${isCloudConfigured() ? '自动云同步' : '自动保存'}</span>
       </div>
       <textarea id="todayMemo" class="memo-textarea" placeholder="记录今天的小确幸、复盘要点，或明天第一件要做的事...">${escapeHtml(memo)}</textarea>
     </section>
@@ -2568,94 +2255,93 @@ function renderListsView() {
 }
 
 // =========================================================================
-// View 4: Sync & Settings (Google Calendar + .ics + Theme + Backup)
+// View 4: Sync & Settings (Google Apps Script + .ics + Theme + Backup)
 // =========================================================================
 
 function renderSettingsView() {
-  const connected = hasValidGoogleToken();
-  const originUrl = window.location.origin;
-  const calOptions = state.googleCalendars.length
-    ? state.googleCalendars
-    : [{ id: 'primary', summary: '主日历（Primary）' }];
+  const configured = isCloudConfigured();
 
   return `
-    <!-- Google Calendar Bidirectional Sync -->
-    <div class="section-head"><span>Google Calendar 双向同步</span></div>
+    <!-- Google Apps Script Bidirectional Sync + Cloud Roaming -->
+    <div class="section-head"><span>Google 日历双向同步 · 换设备自动漫游</span></div>
     <section class="settings-group">
       <div class="field-stack">
         <div style="display:flex;align-items:center;justify-content:space-between;">
-          <span class="field-label">Google OAuth Client ID（免费个人配置）</span>
+          <span class="field-label">Google Apps Script 同步网址</span>
           <button type="button" id="btnToggleGuide" style="font-size:12px;color:var(--work);font-weight:600;">
-            ${state.guideOpen ? '收起教程' : '如何获取？'}
+            ${state.guideOpen ? '收起步骤' : '2 分钟配置步骤'}
           </button>
         </div>
-        <input id="inputGoogleClientId" class="field-input" type="text"
-          value="${escapeHtml(state.settings.googleClientId)}"
-          placeholder="xxxx.apps.googleusercontent.com" />
+        <input id="inputScriptUrl" class="field-input" type="url"
+          value="${escapeHtml(state.settings.appsScriptUrl)}"
+          placeholder="https://script.google.com/macros/s/.../exec" />
+
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;">
+          <span class="field-label">你的私有访问口令（对应脚本里的 SECRET_KEY）</span>
+          <button type="button" id="btnToggleKeyVis" style="font-size:12px;color:var(--text-2);">
+            ${state.showSecretKey ? '隐藏' : '显示'}
+          </button>
+        </div>
+        <input id="inputScriptKey" class="field-input" type="${state.showSecretKey ? 'text' : 'password'}"
+          value="${escapeHtml(state.settings.appsScriptKey)}"
+          placeholder="输入你在 Code.gs 里设置的口令" />
 
         ${state.guideOpen ? `
           <div class="guide-box">
-            <strong>5 分钟免费配置步骤（只需一次）：</strong>
+            <strong>2 分钟一次性配置（无需 Cloud Console，永不掉登录）：</strong>
             <ol>
-              <li>打开 <code>console.cloud.google.com</code>，新建一个免费项目（如 MyCalendar）。</li>
-              <li>在「API 和服务 → 库」中搜索并启用 <strong>Google Calendar API</strong>。</li>
-              <li>在「OAuth 同意屏幕」选外部（External），把你自己的 Gmail 加入「测试用户」。</li>
-              <li>在「凭据 → 创建凭据 → OAuth 客户端 ID」选择 <strong>Web 应用</strong>。</li>
-              <li>在「已获授权的 JavaScript 来源」填入当前网址：<code>${escapeHtml(originUrl)}</code>。</li>
-              <li>复制生成的 <strong>客户端 ID</strong> 粘贴到上方即可直连双向同步。</li>
+              <li>打开 <code>script.google.com</code>（用你的 Gmail 登录）→ 点击「新项目」。</li>
+              <li>清空编辑区默认内容，粘贴 <code>Code.gs</code> 完整代码，把第 1 行的 <code>SECRET_KEY</code> 改成你自己的口令后保存。</li>
+              <li>点击右上角 <strong>部署 → 新建部署</strong> → 类型选 <strong>Web 应用</strong> → 执行身份选 <strong>我</strong> → 谁可以访问选 <strong>任何人</strong> → 点击「部署」并授权访问你自己的日历与云端硬盘。</li>
+              <li>复制生成的 <code>.../exec</code> 网址粘贴到上方，填入同一口令，点「测试连接」和「立即双向同步」即可！</li>
             </ol>
+            <div style="margin-top:6px;">换新手机或在电脑打开本页时，填入同一网址和口令点一次同步，全部待办、灵感箱、每日随记与 Google 日历都会自动恢复。</div>
           </div>
         ` : ''}
 
-        <div style="display:flex;gap:8px;margin-top:4px;">
-          <button type="button" id="btnGoogleConnect" class="btn-primary" style="flex:1;">
-            ${connected ? '重新授权 Google' : '连接 Google 账号'}
-          </button>
-          <button type="button" id="btnGoogleSyncNow" class="btn-secondary" style="flex:1;" ${state.isSyncing ? 'disabled' : ''}>
+        <div style="display:flex;gap:8px;margin-top:6px;">
+          <button type="button" id="btnTestScript" class="btn-secondary" style="flex:1;">测试连接</button>
+          <button type="button" id="btnSyncNow" class="btn-primary" style="flex:1;" ${state.isSyncing ? 'disabled' : ''}>
             ${state.isSyncing ? '正在同步...' : '立即双向同步'}
           </button>
         </div>
 
-        <div style="font-size:12px;color:var(--text-2);margin-top:2px;">
-          状态：${connected ? '<span style="color:var(--life);font-weight:600;">已连接 Google Calendar</span>' : '未连接'}
-          ${state.settings.lastSyncAt ? ` · 上次同步 ${escapeHtml(state.settings.lastSyncAt)}` : ''}
+        <div style="font-size:12px;color:var(--text-2);margin-top:4px;line-height:1.5;">
+          ${configured
+            ? (state.lastSyncError
+              ? `<span style="color:var(--danger);font-weight:600;">上次同步出错：${escapeHtml(state.lastSyncError)}</span>`
+              : `<span style="color:var(--life);font-weight:600;">已配置云同步</span>${state.settings.lastSyncAt ? ` · ${escapeHtml(state.settings.lastSyncAt)} (${escapeHtml(state.settings.lastSyncSummary || '已同步')})` : ' · 点击「立即双向同步」完成首次同步'}`)
+            : '当前仅保存在手机本地；配置上方链接后可双向同步 Google 日历并自动云备份到你的 Google Drive。'
+          }
         </div>
       </div>
 
-      <div class="field-stack" style="border-top:0.5px solid var(--separator);">
-        <span class="field-label">双轨日历映射（可选：把工作和生活分到不同谷歌日历）</span>
-        <div class="form-row-2">
-          <div>
-            <div style="font-size:12px;color:var(--work);margin-bottom:4px;font-weight:600;">● 工作日历</div>
-            <select id="selectWorkCal" class="field-select">
-              ${calOptions.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === state.settings.workCalendarId ? 'selected' : ''}>${escapeHtml(c.summary)}</option>`).join('')}
-            </select>
-          </div>
-          <div>
-            <div style="font-size:12px;color:var(--life);margin-bottom:4px;font-weight:600;">● 生活日历</div>
-            <select id="selectLifeCal" class="field-select">
-              ${calOptions.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === state.settings.lifeCalendarId ? 'selected' : ''}>${escapeHtml(c.summary)}</option>`).join('')}
-            </select>
-          </div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-label">编辑后自动静默同步</div>
+          <div class="settings-desc">记完事项 1.5 秒后自动写入 Google 日历与云端</div>
         </div>
-        <div style="font-size:11.5px;color:var(--text-3);">若两者都选「主日历」，同步时会自动加上 [工作] / [生活] 前缀区分；未排期灵感箱任务保留在本地不打扰日历。</div>
+        <div class="segmented" style="width:112px;">
+          <button type="button" data-autosync="on" class="${state.settings.autoSync ? 'active' : ''}">开启</button>
+          <button type="button" data-autosync="off" class="${!state.settings.autoSync ? 'active' : ''}">手动</button>
+        </div>
       </div>
     </section>
 
     <!-- .ics Import / Export -->
-    <div class="section-head"><span>.ics 日历文件互通（零配置可用）</span></div>
+    <div class="section-head"><span>.ics 日历文件互通（离线备用）</span></div>
     <section class="settings-group">
       <button type="button" id="btnExportIcs" class="settings-row settings-row-clickable">
         <div>
           <div class="settings-label">导出 .ics 日历文件</div>
-          <div class="settings-desc">可直接导入苹果日历或 Google Calendar</div>
+          <div class="settings-desc">可导入苹果日历或 Google Calendar</div>
         </div>
         <span style="color:var(--work);font-weight:600;">导出</span>
       </button>
       <button type="button" id="btnImportIcs" class="settings-row settings-row-clickable">
         <div>
           <div class="settings-label">导入 .ics 日历文件</div>
-          <div class="settings-desc">把 Google Calendar / Apple 日历导出的日程合并进来</div>
+          <div class="settings-desc">将外部日历文件合并进本应用</div>
         </div>
         <span style="color:var(--work);font-weight:600;">导入</span>
       </button>
@@ -2678,32 +2364,24 @@ function renderSettingsView() {
 
       <button type="button" id="btnExportJson" class="settings-row settings-row-clickable">
         <div>
-          <div class="settings-label">备份全部数据 (.json)</div>
-          <div class="settings-desc">含待办、标签与每日随记</div>
+          <div class="settings-label">手动导出备份 (.json)</div>
+          <div class="settings-desc">保存一份本地快照文件</div>
         </div>
         <span style="color:var(--text-3);">›</span>
       </button>
 
       <button type="button" id="btnImportJson" class="settings-row settings-row-clickable">
         <div>
-          <div class="settings-label">从备份恢复 (.json)</div>
-          <div class="settings-desc">跨设备迁移数据时使用</div>
+          <div class="settings-label">从本地备份恢复 (.json)</div>
+          <div class="settings-desc">导入之前保存的 JSON 文件</div>
         </div>
         <span style="color:var(--text-3);">›</span>
       </button>
 
-      <button type="button" id="btnResetDemo" class="settings-row settings-row-clickable">
-        <div>
-          <div class="settings-label">恢复内置示例日程</div>
-          <div class="settings-desc">体验工作/生活双轨示例</div>
-        </div>
-        <span style="color:var(--text-3);">↺</span>
-      </button>
-
       <button type="button" id="btnClearData" class="settings-row settings-row-clickable">
         <div>
-          <div class="settings-label" style="color:var(--danger);">${state.confirmClearStep ? '再次点击确认清空所有本地数据' : '清空所有本地数据'}</div>
-          <div class="settings-desc">${state.confirmClearStep ? '此操作不可撤销，请确保已备份' : '清空示例，从一张空白日历开始'}</div>
+          <div class="settings-label" style="color:var(--danger);">${state.confirmClearStep ? '再次点击确认清空本地数据' : '清空当前手机本地数据'}</div>
+          <div class="settings-desc">${state.confirmClearStep ? '确认后将清空本机示例或本地记录' : '快速清空示例，从空白日历开始'}</div>
         </div>
         <span style="color:var(--danger);font-weight:600;">${state.confirmClearStep ? '确认' : '清空'}</span>
       </button>
@@ -2738,81 +2416,7 @@ function downloadFile(filename, content, mime) {
   URL.revokeObjectURL(url);
 }
 
-async function handleGoogleConnect(andSync = false) {
-  const clientId = state.settings.googleClientId.trim();
-  if (!clientId) {
-    state.tab = 'settings';
-    state.guideOpen = true;
-    render();
-    showToast('请先填写 Google OAuth Client ID');
-    return;
-  }
-  if (!isGsiLoaded()) {
-    showToast('无法加载 Google 登录组件，请检查网络');
-    return;
-  }
-
-  try {
-    const auth = await requestGoogleAccessToken(clientId, 'consent');
-    state.googleToken = auth.accessToken;
-    state.googleTokenExpiresAt = auth.expiresAt;
-    showToast('Google 账号已连接，正在获取日历列表...');
-
-    try {
-      state.googleCalendars = await fetchGoogleCalendars(state.googleToken);
-    } catch (_) {}
-
-    render();
-    if (andSync) {
-      await handleGoogleSyncNow();
-    }
-  } catch (err) {
-    showToast(err.message || 'Google 连接失败');
-  }
-}
-
-async function handleGoogleSyncNow() {
-  if (state.isSyncing) return;
-  if (!hasValidGoogleToken()) {
-    await handleGoogleConnect(true);
-    return;
-  }
-
-  state.isSyncing = true;
-  renderTopNav();
-  try {
-    const res = await syncWithGoogleCalendar({
-      token: state.googleToken,
-      tasks: state.tasks,
-      deletedGoogleEvents: state.deletedGoogleEvents,
-      workCalId: state.settings.workCalendarId || 'primary',
-      lifeCalId: state.settings.lifeCalendarId || 'primary',
-      uidFn: uid
-    });
-
-    state.tasks = res.tasks;
-    state.deletedGoogleEvents = res.deletedGoogleEvents;
-    const now = new Date();
-    state.settings.lastSyncAt = `${pad2(now.getMonth() + 1)}/${pad2(now.getDate())} ${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
-    saveAll();
-
-    const s = res.stats;
-    showToast(`同步完成：拉取 ${s.pulledNew + s.pulledUpdated} 条，推送 ${s.pushedCreated + s.pushedUpdated} 条`);
-  } catch (err) {
-    if (err.status === 401) {
-      state.googleToken = '';
-      showToast('授权已过期，请重新连接 Google');
-    } else {
-      showToast(`同步失败：${err.message || '请稍后重试'}`);
-    }
-  } finally {
-    state.isSyncing = false;
-    render();
-  }
-}
-
 function bindDynamicEvents() {
-  // Dismiss install banner
   const btnDismiss = document.getElementById('btnDismissInstall');
   if (btnDismiss) {
     btnDismiss.onclick = () => {
@@ -2821,7 +2425,6 @@ function bindDynamicEvents() {
     };
   }
 
-  // Today Quick Add
   const qDomWork = document.getElementById('qDomWork');
   const qDomLife = document.getElementById('qDomLife');
   if (qDomWork) qDomWork.onclick = () => { state.quickDomain = 'work'; render(); };
@@ -2842,7 +2445,7 @@ function bindDynamicEvents() {
         id: uid(),
         title,
         domain: state.quickDomain,
-        category: state.quickDomain === 'work' ? '深度研究' : '陪伴与生活',
+        category: state.quickDomain === 'work' ? WORK_CATS[0] : LIFE_CATS[3],
         date: todayStr,
         slot: state.quickDomain === 'life' ? 'evening' : 'afternoon',
         time: '',
@@ -2854,6 +2457,7 @@ function bindDynamicEvents() {
       saveAll();
       render();
       showToast('已添加到今日');
+      scheduleAutoSync();
     };
   }
 
@@ -2861,7 +2465,9 @@ function bindDynamicEvents() {
   if (todayMemo) {
     todayMemo.oninput = (e) => {
       state.memos[todayStr] = e.target.value;
+      state.memoTimestamps[todayStr] = Date.now();
       saveAll();
+      scheduleAutoSync();
     };
   }
 
@@ -2931,7 +2537,7 @@ function bindDynamicEvents() {
     btnAddOnSelectedDay.onclick = () => openSheet(null, { date: state.selectedDate });
   }
 
-  // Lists view controls
+  // Lists controls
   const listSearchInput = document.getElementById('listSearchInput');
   if (listSearchInput) {
     listSearchInput.oninput = (e) => {
@@ -2960,6 +2566,7 @@ function bindDynamicEvents() {
         t.updatedAt = Date.now();
         saveAll();
         render();
+        scheduleAutoSync();
       }
     };
   });
@@ -2981,18 +2588,33 @@ function bindDynamicEvents() {
         saveAll();
         render();
         showToast('已排入今天');
+        scheduleAutoSync();
       }
     };
   });
 
   // Settings View Events
-  const inputClientId = document.getElementById('inputGoogleClientId');
-  if (inputClientId) {
-    inputClientId.onchange = (e) => {
-      state.settings.googleClientId = e.target.value.trim();
+  const inputScriptUrl = document.getElementById('inputScriptUrl');
+  if (inputScriptUrl) {
+    inputScriptUrl.oninput = (e) => {
+      state.settings.appsScriptUrl = e.target.value.trim();
       saveAll();
       renderTopNav();
     };
+  }
+
+  const inputScriptKey = document.getElementById('inputScriptKey');
+  if (inputScriptKey) {
+    inputScriptKey.oninput = (e) => {
+      state.settings.appsScriptKey = e.target.value.trim();
+      saveAll();
+      renderTopNav();
+    };
+  }
+
+  const btnToggleKeyVis = document.getElementById('btnToggleKeyVis');
+  if (btnToggleKeyVis) {
+    btnToggleKeyVis.onclick = () => { state.showSecretKey = !state.showSecretKey; render(); };
   }
 
   const btnToggleGuide = document.getElementById('btnToggleGuide');
@@ -3000,24 +2622,35 @@ function bindDynamicEvents() {
     btnToggleGuide.onclick = () => { state.guideOpen = !state.guideOpen; render(); };
   }
 
-  const btnGoogleConnect = document.getElementById('btnGoogleConnect');
-  if (btnGoogleConnect) {
-    btnGoogleConnect.onclick = () => handleGoogleConnect(false);
+  const btnTestScript = document.getElementById('btnTestScript');
+  if (btnTestScript) {
+    btnTestScript.onclick = async () => {
+      try {
+        showToast('正在测试连接...');
+        const res = await testAppsScriptConnection(state.settings.appsScriptUrl, state.settings.appsScriptKey);
+        state.lastSyncError = '';
+        renderTopNav();
+        showToast(`连接成功！已绑定日历：${res.workCalendar || '默认日历'}`);
+      } catch (err) {
+        state.lastSyncError = err.message || '连接失败';
+        render();
+        showToast(`连接失败：${state.lastSyncError}`);
+      }
+    };
   }
 
-  const btnGoogleSyncNow = document.getElementById('btnGoogleSyncNow');
-  if (btnGoogleSyncNow) {
-    btnGoogleSyncNow.onclick = () => handleGoogleSyncNow();
+  const btnSyncNow = document.getElementById('btnSyncNow');
+  if (btnSyncNow) {
+    btnSyncNow.onclick = () => runCloudSync({ silent: false });
   }
 
-  const selectWorkCal = document.getElementById('selectWorkCal');
-  if (selectWorkCal) {
-    selectWorkCal.onchange = (e) => { state.settings.workCalendarId = e.target.value; saveAll(); };
-  }
-  const selectLifeCal = document.getElementById('selectLifeCal');
-  if (selectLifeCal) {
-    selectLifeCal.onchange = (e) => { state.settings.lifeCalendarId = e.target.value; saveAll(); };
-  }
+  document.querySelectorAll('[data-autosync]').forEach((btn) => {
+    btn.onclick = () => {
+      state.settings.autoSync = btn.dataset.autosync === 'on';
+      saveAll();
+      render();
+    };
+  });
 
   const btnExportIcs = document.getElementById('btnExportIcs');
   if (btnExportIcs) {
@@ -3048,6 +2681,7 @@ function bindDynamicEvents() {
       const payload = JSON.stringify({
         tasks: state.tasks,
         memos: state.memos,
+        memoTimestamps: state.memoTimestamps,
         exportedAt: new Date().toISOString()
       }, null, 2);
       downloadFile(`worklife_backup_${todayStr}.json`, payload, 'application/json;charset=utf-8');
@@ -3060,17 +2694,6 @@ function bindDynamicEvents() {
     btnImportJson.onclick = () => document.getElementById('fileImportJson').click();
   }
 
-  const btnResetDemo = document.getElementById('btnResetDemo');
-  if (btnResetDemo) {
-    btnResetDemo.onclick = () => {
-      state.tasks = createStarterTasks();
-      state.confirmClearStep = false;
-      saveAll();
-      render();
-      showToast('已恢复示例日程');
-    };
-  }
-
   const btnClearData = document.getElementById('btnClearData');
   if (btnClearData) {
     btnClearData.onclick = () => {
@@ -3081,11 +2704,13 @@ function bindDynamicEvents() {
       }
       state.tasks = [];
       state.memos = {};
+      state.memoTimestamps = {};
+      state.deletedIds = {};
       state.deletedGoogleEvents = [];
       state.confirmClearStep = false;
       saveAll();
       render();
-      showToast('已清空全部本地数据');
+      showToast('已清空本机本地数据');
     };
   }
 }
@@ -3168,7 +2793,6 @@ function closeSheet() {
 }
 
 function initStaticBindings() {
-  // Bottom Native Tab Bar
   document.querySelectorAll('.tab-btn').forEach((btn) => {
     btn.onclick = () => {
       state.tab = btn.dataset.tab;
@@ -3177,20 +2801,17 @@ function initStaticBindings() {
     };
   });
 
-  // Top sync pill
   document.getElementById('btnTopSync').onclick = () => {
-    if (hasValidGoogleToken()) {
-      handleGoogleSyncNow();
+    if (isCloudConfigured()) {
+      runCloudSync({ silent: false });
     } else {
       state.tab = 'settings';
+      state.guideOpen = true;
       render();
     }
   };
 
-  // FAB
   document.getElementById('fabAdd').onclick = () => openSheet(null);
-
-  // Sheet controls
   document.getElementById('btnCloseSheet').onclick = closeSheet;
   document.getElementById('btnCancelSheet').onclick = closeSheet;
   document.getElementById('taskSheet').onclick = (e) => {
@@ -3266,22 +2887,27 @@ function initStaticBindings() {
     saveAll();
     closeSheet();
     render();
+    scheduleAutoSync();
   };
 
   document.getElementById('btnDeleteTask').onclick = () => {
     const id = document.getElementById('editId').value;
     const target = state.tasks.find((t) => t.id === id);
-    if (target && target.googleEventId) {
-      state.deletedGoogleEvents.push({
-        eventId: target.googleEventId,
-        calendarId: target.googleCalendarId || 'primary'
-      });
+    if (target) {
+      state.deletedIds[target.id] = Date.now();
+      if (target.googleEventId) {
+        state.deletedGoogleEvents.push({
+          eventId: target.googleEventId,
+          calendarId: target.googleCalendarId || 'primary'
+        });
+      }
     }
     state.tasks = state.tasks.filter((t) => t.id !== id);
     saveAll();
     closeSheet();
     render();
     showToast('已删除事项');
+    scheduleAutoSync();
   };
 
   // File Import: .ics
@@ -3305,6 +2931,7 @@ function initStaticBindings() {
         saveAll();
         render();
         showToast(`已从 .ics 导入 ${added} 条新日程`);
+        scheduleAutoSync();
       } catch {
         showToast('.ics 文件解析失败');
       }
@@ -3324,9 +2951,11 @@ function initStaticBindings() {
         if (Array.isArray(data.tasks)) {
           state.tasks = data.tasks;
           state.memos = data.memos || {};
+          state.memoTimestamps = data.memoTimestamps || {};
           saveAll();
           render();
           showToast('备份已恢复');
+          scheduleAutoSync();
         } else {
           showToast('JSON 格式不正确');
         }
@@ -3337,6 +2966,15 @@ function initStaticBindings() {
     reader.readAsText(file);
     e.target.value = '';
   };
+
+  // Auto-sync gently when returning to the app on iPhone (if > 60s since last sync)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && isCloudConfigured() && state.settings.autoSync) {
+      if (Date.now() - (state.settings.lastSyncMs || 0) > 60000) {
+        runCloudSync({ silent: true });
+      }
+    }
+  });
 }
 
 // Register Service Worker for Offline iOS PWA
@@ -3349,6 +2987,11 @@ if ('serviceWorker' in navigator) {
 loadAll();
 initStaticBindings();
 render();
+
+// Initial silent sync on launch if already configured
+if (isCloudConfigured() && state.settings.autoSync) {
+  setTimeout(() => runCloudSync({ silent: true }), 800);
+}
 
   })();
 })();
