@@ -536,6 +536,11 @@ button {
 }
 .chip-row::-webkit-scrollbar { display: none; }
 
+#fCategoryChips {
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
+
 .chip {
   flex-shrink: 0;
   height: 30px;
@@ -1899,7 +1904,7 @@ const KEYS = {
   INSTALL_DISMISSED: 'wl_ios_install_dismissed_v1'
 };
 
-const WORK_CATS = ['核心推进', '会议沟通', '文档整理', '常规跟进', '学习提升'];
+const WORK_CATS = ['路演/电话会议', '研报学习', '内部会议', '报告撰写', '事务性工作', '外出调研'];
 const LIFE_CATS = ['健康运动', '兴趣爱好', '旅行出行', '陪伴生活', '生活琐事'];
 const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'];
 const SLOTS = {
@@ -1967,7 +1972,7 @@ function createStarterTasks() {
       id: uid(),
       title: '梳理今日最核心的 1—2 项工作目标',
       domain: 'work',
-      category: '核心推进',
+      category: '报告撰写',
       date: today,
       slot: 'morning',
       time: '09:30',
