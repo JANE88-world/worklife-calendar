@@ -157,6 +157,40 @@ button {
   position: relative;
 }
 
+.desktop-nav-tabs {
+  display: none;
+}
+
+.top-add-label {
+  display: none;
+}
+
+.cal-day-pills {
+  display: none;
+}
+
+.desktop-grid-today,
+.desktop-grid-cal,
+.desktop-grid-lists,
+.desktop-grid-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.desktop-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.lists-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 /* Sticky Frosted Top Nav */
 .top-nav {
   position: sticky;
@@ -1104,26 +1138,302 @@ button {
   display: none !important;
 }
 
+/* ==========================================================================
+   Desktop / Tablet Wide Adaptive Layout (>= 900px) — macOS Apple Aesthetic
+   ========================================================================== */
+@media (min-width: 900px) {
+  .app-shell {
+    max-width: 1180px;
+  }
+
+  .top-nav {
+    padding: 14px 28px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .top-nav-title {
+    font-size: 19px;
+  }
+
+  .top-nav-actions {
+    justify-self: end;
+    gap: 10px;
+  }
+
+  .desktop-nav-tabs {
+    display: inline-flex;
+    background: var(--surface-2);
+    padding: 3px;
+    border-radius: 12px;
+    gap: 2px;
+  }
+
+  .desktop-tab-btn {
+    height: 34px;
+    padding: 0 16px;
+    border-radius: 9px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--text-2);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 140ms ease;
+  }
+
+  .desktop-tab-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .desktop-tab-btn:hover {
+    color: var(--text);
+  }
+
+  .desktop-tab-btn.active {
+    background: var(--surface);
+    color: var(--work);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+
+  .top-add-btn {
+    width: auto;
+    height: 34px;
+    padding: 0 14px;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .top-add-label {
+    display: inline;
+  }
+
+  .tab-bar {
+    display: none;
+  }
+
+  .main-content {
+    padding: 22px 28px 40px;
+    gap: 18px;
+  }
+
+  /* Today 2-column Cockpit */
+  .desktop-grid-today {
+    display: grid;
+    grid-template-columns: 370px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .desktop-sticky {
+    position: sticky;
+    top: 84px;
+  }
+
+  /* Calendar Master-Detail */
+  .desktop-grid-cal {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.95fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .cal-grid {
+    gap: 5px;
+  }
+
+  .cal-day {
+    min-height: 92px;
+    height: auto;
+    padding: 7px 6px 6px;
+    align-items: stretch;
+    justify-content: flex-start;
+    border: 0.5px solid var(--separator);
+    background: var(--surface);
+    gap: 4px;
+  }
+
+  .cal-day:hover {
+    background: var(--bg);
+  }
+
+  .cal-day.selected {
+    border-color: var(--work);
+    box-shadow: inset 0 0 0 1px var(--work);
+    background: var(--work-soft);
+  }
+
+  .cal-day-num {
+    width: 24px;
+    height: 24px;
+    font-size: 13px;
+  }
+
+  .cal-dots {
+    display: none;
+  }
+
+  .cal-day-pills {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .cal-mini-pill {
+    font-size: 11.5px;
+    line-height: 1.3;
+    padding: 2px 5px;
+    border-radius: 5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: left;
+    font-weight: 500;
+  }
+
+  .cal-mini-pill.work {
+    background: var(--work-soft);
+    color: var(--work);
+  }
+
+  .cal-mini-pill.life {
+    background: var(--life-soft);
+    color: var(--life);
+  }
+
+  .cal-mini-pill.done {
+    opacity: 0.5;
+    text-decoration: line-through;
+  }
+
+  .cal-mini-more {
+    font-size: 11px;
+    color: var(--text-3);
+    text-align: left;
+    padding-left: 3px;
+  }
+
+  /* Lists Dual Columns */
+  .lists-toolbar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .lists-toolbar .input-pill {
+    max-width: 300px;
+  }
+
+  .desktop-grid-lists {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+  }
+
+  .desktop-grid-lists.single-col {
+    grid-template-columns: minmax(0, 760px);
+  }
+
+  /* Settings 2-column Preferences */
+  .desktop-grid-settings {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  /* Centered macOS Modal Dialog */
+  .sheet-backdrop {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .sheet-panel {
+    max-width: 500px;
+    border-radius: 20px;
+    padding: 20px 22px 22px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
+    animation: fadeScale 160ms ease;
+  }
+
+  .sheet-handle {
+    display: none;
+  }
+
+  @keyframes fadeScale {
+    from { transform: scale(0.96); opacity: 0.5; }
+    to { transform: scale(1); opacity: 1; }
+  }
+}
+
   </style>
 </head>
 <body>
   <div class="app-shell">
-    <!-- Frosted Top Navigation Bar -->
+    <!-- Adaptive Frosted Top Navigation Bar (Mobile: Title+Actions; Desktop: Title + Center Segmented Tabs + Actions) -->
     <header class="top-nav">
       <div>
         <h1 id="navTitle" class="top-nav-title">今日聚焦</h1>
         <div id="navSub" class="top-nav-sub tabular"></div>
       </div>
+
+      <!-- Desktop Center Navigation (>= 900px) -->
+      <nav class="desktop-nav-tabs" aria-label="桌面主导航">
+        <button class="desktop-tab-btn active" data-tab="today" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polyline points="12 7 12 12 15.5 14"></polyline>
+          </svg>
+          <span>今日聚焦</span>
+        </button>
+        <button class="desktop-tab-btn" data-tab="calendar" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="17" rx="3"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span>双轨日历</span>
+        </button>
+        <button class="desktop-tab-btn" data-tab="lists" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="8" y1="6" x2="21" y2="6"></line>
+            <line x1="8" y1="12" x2="21" y2="12"></line>
+            <line x1="8" y1="18" x2="21" y2="18"></line>
+            <circle cx="4" cy="6" r="1" fill="currentColor"></circle>
+            <circle cx="4" cy="12" r="1" fill="currentColor"></circle>
+            <circle cx="4" cy="18" r="1" fill="currentColor"></circle>
+          </svg>
+          <span>待办清单</span>
+        </button>
+        <button class="desktop-tab-btn" data-tab="settings" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 1-9 9m9-9a9 9 0 0 0-9-9m9 9H3m9 9a9 9 0 0 1-9-9m9 9c1.66 0 3-4.03 3-9s-1.34-9-3-9m0 18c-1.66 0-3-4.03-3-9s1.34-9 3-9"></path>
+          </svg>
+          <span>同步与设置</span>
+        </button>
+      </nav>
+
       <div class="top-nav-actions">
         <button id="btnTopSync" class="sync-pill" type="button" aria-label="同步状态">
           <span id="topSyncDot" class="sync-dot"></span>
           <span id="topSyncText">未连云端</span>
         </button>
-        <button id="fabAdd" class="top-add-btn" type="button" aria-label="新建事项">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+        <button id="fabAdd" class="top-add-btn" type="button" aria-label="新建事项" title="新建事项 (快捷键 N)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
             <line x1="12" y1="5" x2="12" y2="19"></line>
             <line x1="5" y1="12" x2="19" y2="12"></line>
           </svg>
+          <span class="top-add-label">新建</span>
         </button>
       </div>
     </header>
@@ -1131,8 +1441,8 @@ button {
     <!-- Main Dynamic View -->
     <main id="mainView" class="main-content"></main>
 
-    <!-- Native iOS Bottom Tab Bar -->
-    <nav class="tab-bar" aria-label="主导航">
+    <!-- Native iOS Bottom Tab Bar (Mobile < 900px only) -->
+    <nav class="tab-bar" aria-label="移动主导航">
       <div class="tab-bar-inner">
         <button class="tab-btn active" data-tab="today" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -1171,7 +1481,7 @@ button {
     </nav>
   </div>
 
-  <!-- iOS Bottom Sheet: Create / Edit Task -->
+  <!-- Adaptive Modal: Bottom Sheet on iPhone / Centered Dialog on Desktop -->
   <div id="taskSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true">
     <div class="sheet-panel">
       <div class="sheet-handle"></div>
@@ -1898,7 +2208,7 @@ function renderTopNav() {
     txt.textContent = '未连云端';
   }
 
-  document.querySelectorAll('.tab-btn').forEach((btn) => {
+  document.querySelectorAll('.tab-btn, .desktop-tab-btn').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.tab === state.tab);
   });
 
@@ -2009,59 +2319,65 @@ function renderTodayView() {
       </div>
     ` : ''}
 
-    <section class="card hero-card">
-      <div class="hero-metrics">
-        <div class="hero-date">${formatDateCN(todayStr)}</div>
-        <div class="hero-headline">${lifeN === 0 && workN > 0 ? '别忘了给生活留一点白' : (pct === 100 && total > 0 ? '今日目标已全部完成' : '工作推进，生活不缺席')}</div>
-        <div class="balance-bar">
-          <div class="balance-bar-work" style="width:${workRatio}%"></div>
-          <div class="balance-bar-life" style="width:${lifeRatio}%"></div>
-        </div>
-        <div class="balance-legend tabular">
-          <span><span class="dot work"></span>工作 ${workN}</span>
-          <span><span class="dot life"></span>生活 ${lifeN}</span>
-        </div>
-      </div>
-      <div class="ring-wrap">
-        <svg width="68" height="68" viewBox="0 0 68 68" style="transform:rotate(-90deg);">
-          <circle cx="34" cy="34" r="${r}" fill="none" stroke="var(--surface-2)" stroke-width="6"></circle>
-          <circle cx="34" cy="34" r="${r}" fill="none" stroke="var(--work)" stroke-width="6"
-            stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${dashOffset}"
-            style="transition:stroke-dashoffset 320ms ease;"></circle>
-        </svg>
-        <div class="ring-center tabular">
-          <span>${pct}%</span>
-          <small>${done}/${total}</small>
-        </div>
-      </div>
-    </section>
+    <div class="desktop-grid-today">
+      <div class="desktop-col desktop-sticky">
+        <section class="card hero-card">
+          <div class="hero-metrics">
+            <div class="hero-date">${formatDateCN(todayStr)}</div>
+            <div class="hero-headline">${lifeN === 0 && workN > 0 ? '别忘了给生活留一点白' : (pct === 100 && total > 0 ? '今日目标已全部完成' : '工作推进，生活不缺席')}</div>
+            <div class="balance-bar">
+              <div class="balance-bar-work" style="width:${workRatio}%"></div>
+              <div class="balance-bar-life" style="width:${lifeRatio}%"></div>
+            </div>
+            <div class="balance-legend tabular">
+              <span><span class="dot work"></span>工作 ${workN}</span>
+              <span><span class="dot life"></span>生活 ${lifeN}</span>
+            </div>
+          </div>
+          <div class="ring-wrap">
+            <svg width="68" height="68" viewBox="0 0 68 68" style="transform:rotate(-90deg);">
+              <circle cx="34" cy="34" r="${r}" fill="none" stroke="var(--surface-2)" stroke-width="6"></circle>
+              <circle cx="34" cy="34" r="${r}" fill="none" stroke="var(--work)" stroke-width="6"
+                stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${dashOffset}"
+                style="transition:stroke-dashoffset 320ms ease;"></circle>
+            </svg>
+            <div class="ring-center tabular">
+              <span>${pct}%</span>
+              <small>${done}/${total}</small>
+            </div>
+          </div>
+        </section>
 
-    <section class="card quick-add">
-      <form id="todayQuickForm" class="quick-add-row">
-        <input id="todayQuickInput" class="input-pill" type="text" placeholder="快速记一件今日事项..." />
-        <button class="btn-primary" type="submit">添加</button>
-      </form>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-        <div class="chip-row">
-          <button type="button" id="qDomWork" class="chip ${state.quickDomain === 'work' ? 'active-work' : ''}"><span class="dot work"></span>工作</button>
-          <button type="button" id="qDomLife" class="chip ${state.quickDomain === 'life' ? 'active-life' : ''}"><span class="dot life"></span>生活</button>
-        </div>
-        <div class="segmented" style="width:132px;">
-          <button type="button" data-tgroup="slot" class="${state.todayGroupBy === 'slot' ? 'active' : ''}">时段</button>
-          <button type="button" data-tgroup="domain" class="${state.todayGroupBy === 'domain' ? 'active' : ''}">双轨</button>
-        </div>
-      </div>
-    </section>
+        <section class="card quick-add">
+          <form id="todayQuickForm" class="quick-add-row">
+            <input id="todayQuickInput" class="input-pill" type="text" placeholder="快速记一件今日事项..." />
+            <button class="btn-primary" type="submit">添加</button>
+          </form>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div class="chip-row">
+              <button type="button" id="qDomWork" class="chip ${state.quickDomain === 'work' ? 'active-work' : ''}"><span class="dot work"></span>工作</button>
+              <button type="button" id="qDomLife" class="chip ${state.quickDomain === 'life' ? 'active-life' : ''}"><span class="dot life"></span>生活</button>
+            </div>
+            <div class="segmented" style="width:132px;">
+              <button type="button" data-tgroup="slot" class="${state.todayGroupBy === 'slot' ? 'active' : ''}">时段</button>
+              <button type="button" data-tgroup="domain" class="${state.todayGroupBy === 'domain' ? 'active' : ''}">双轨</button>
+            </div>
+          </div>
+        </section>
 
-    ${groupedHtml}
-
-    <section class="card">
-      <div class="section-head" style="padding:0 0 6px;">
-        <span>今日随记 / 下班边界提醒</span>
-        <span style="font-weight:400;font-size:11.5px;">${isCloudConfigured() ? '自动云同步' : '自动保存'}</span>
+        <section class="card">
+          <div class="section-head" style="padding:0 0 6px;">
+            <span>今日随记 / 下班边界提醒</span>
+            <span style="font-weight:400;font-size:11.5px;">${isCloudConfigured() ? '自动云同步' : '自动保存'}</span>
+          </div>
+          <textarea id="todayMemo" class="memo-textarea" placeholder="记录今天的小确幸、复盘要点，或明天第一件要做的事...">${escapeHtml(memo)}</textarea>
+        </section>
       </div>
-      <textarea id="todayMemo" class="memo-textarea" placeholder="记录今天的小确幸、复盘要点，或明天第一件要做的事...">${escapeHtml(memo)}</textarea>
-    </section>
+
+      <div class="desktop-col">
+        ${groupedHtml}
+      </div>
+    </div>
   `;
 }
 
@@ -2092,9 +2408,13 @@ function renderCalendarView() {
       const inMonth = dt.getMonth() === state.calMonth;
       const isToday = dStr === todayStr;
       const isSelected = dStr === state.selectedDate;
-      const items = byDate[dStr] || [];
+      const items = sortTasks(byDate[dStr] || []);
       const hasWork = items.some((x) => x.domain === 'work');
       const hasLife = items.some((x) => x.domain === 'life');
+      const desktopPills = items.slice(0, 3).map((x) => `
+        <span class="cal-mini-pill ${x.domain === 'life' ? 'life' : 'work'} ${x.done ? 'done' : ''}" title="${escapeHtml(x.title)}">${escapeHtml(x.title)}</span>
+      `).join('');
+      const moreCount = items.length - 3;
 
       gridHtml += `
         <button type="button" data-pick-day="${dStr}" class="cal-day ${inMonth ? '' : 'other-month'} ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''}">
@@ -2102,6 +2422,10 @@ function renderCalendarView() {
           <span class="cal-dots">
             ${hasWork ? '<span class="cal-dot work"></span>' : ''}
             ${hasLife ? '<span class="cal-dot life"></span>' : ''}
+          </span>
+          <span class="cal-day-pills">
+            ${desktopPills}
+            ${moreCount > 0 ? `<span class="cal-mini-more">+${moreCount} 项</span>` : ''}
           </span>
         </button>
       `;
@@ -2161,24 +2485,39 @@ function renderCalendarView() {
   }
 
   const dayItems = sortTasks(byDate[state.selectedDate] || []);
+  const selectedMemo = state.memos[state.selectedDate] || '';
 
   return `
-    <div class="segmented">
-      <button type="button" data-calmode="month" class="${state.calMode === 'month' ? 'active' : ''}">月历视图</button>
-      <button type="button" data-calmode="week" class="${state.calMode === 'week' ? 'active' : ''}">周视图</button>
+    <div class="desktop-grid-cal">
+      <div class="desktop-col">
+        <div class="segmented">
+          <button type="button" data-calmode="month" class="${state.calMode === 'month' ? 'active' : ''}">月历视图</button>
+          <button type="button" data-calmode="week" class="${state.calMode === 'week' ? 'active' : ''}">周视图</button>
+        </div>
+
+        ${calendarCardHtml}
+      </div>
+
+      <div class="desktop-col desktop-sticky">
+        <div class="section-head">
+          <span>${formatDateCN(state.selectedDate)}${state.selectedDate === todayStr ? ' · 今天' : ''}</span>
+          <button type="button" id="btnAddOnSelectedDay" style="color:var(--work);font-weight:600;">+ 添加到当天</button>
+        </div>
+
+        ${dayItems.length
+          ? `<div class="task-list">${dayItems.map((t) => renderTaskItem(t, { showSlot: true })).join('')}</div>`
+          : `<div class="card empty-state">这一天暂时留白，点击右上角「+ 添加到当天」安排工作或生活。</div>`
+        }
+
+        <section class="card">
+          <div class="section-head" style="padding:0 0 6px;">
+            <span>当日随记</span>
+            <span style="font-weight:400;font-size:11.5px;">${isCloudConfigured() ? '自动云同步' : '自动保存'}</span>
+          </div>
+          <textarea id="selectedDayMemo" class="memo-textarea" placeholder="给 ${formatDateCN(state.selectedDate)} 留一段随记或备注...">${escapeHtml(selectedMemo)}</textarea>
+        </section>
+      </div>
     </div>
-
-    ${calendarCardHtml}
-
-    <div class="section-head">
-      <span>${formatDateCN(state.selectedDate)}${state.selectedDate === todayStr ? ' · 今天' : ''}</span>
-      <button type="button" id="btnAddOnSelectedDay" style="color:var(--work);font-weight:600;">+ 添加到当天</button>
-    </div>
-
-    ${dayItems.length
-      ? `<div class="task-list">${dayItems.map((t) => renderTaskItem(t, { showSlot: true })).join('')}</div>`
-      : `<div class="card empty-state">这一天暂时留白，点击右上角「+ 添加到当天」安排工作或生活。</div>`
-    }
   `;
 }
 
@@ -2213,44 +2552,50 @@ function renderListsView() {
   const workList = sortTasks(scoped.filter((t) => t.domain === 'work'));
   const lifeList = sortTasks(scoped.filter((t) => t.domain === 'life'));
 
-  return `
-    <input id="listSearchInput" class="input-pill" style="background:var(--surface);width:100%;" type="search" value="${escapeHtml(state.listSearch)}" placeholder="搜索待办、标签或备注..." />
+  const isSingleCol = state.listFilter === 'work' || state.listFilter === 'life';
 
-    <div class="chip-row">
-      ${filters.map((f) => {
-        let activeCls = '';
-        if (state.listFilter === f.id) {
-          activeCls = f.id === 'work' ? 'active-work' : (f.id === 'life' ? 'active-life' : 'active-dark');
-        }
-        return `<button type="button" data-lfilter="${f.id}" class="chip ${activeCls}">${f.label} <span class="tabular" style="opacity:.75;">${f.count}</span></button>`;
-      }).join('')}
+  return `
+    <div class="lists-toolbar">
+      <input id="listSearchInput" class="input-pill" style="background:var(--surface);width:100%;" type="search" value="${escapeHtml(state.listSearch)}" placeholder="搜索待办、标签或备注..." />
+
+      <div class="chip-row">
+        ${filters.map((f) => {
+          let activeCls = '';
+          if (state.listFilter === f.id) {
+            activeCls = f.id === 'work' ? 'active-work' : (f.id === 'life' ? 'active-life' : 'active-dark');
+          }
+          return `<button type="button" data-lfilter="${f.id}" class="chip ${activeCls}">${f.label} <span class="tabular" style="opacity:.75;">${f.count}</span></button>`;
+        }).join('')}
+      </div>
     </div>
 
-    ${state.listFilter !== 'life' ? `
-      <div style="display:flex;flex-direction:column;gap:6px;">
-        <div class="section-head">
-          <span><span class="dot work"></span>工作清单 · Work</span>
-          <span class="tabular">${workList.length}</span>
+    <div class="desktop-grid-lists ${isSingleCol ? 'single-col' : ''}">
+      ${state.listFilter !== 'life' ? `
+        <div class="desktop-col" style="gap:6px;">
+          <div class="section-head">
+            <span><span class="dot work"></span>工作清单 · Work</span>
+            <span class="tabular">${workList.length}</span>
+          </div>
+          ${workList.length
+            ? `<div class="task-list">${workList.map((t) => renderTaskItem(t, { showDate: true, showSchedule: true })).join('')}</div>`
+            : `<div class="card empty-state">当前筛选下暂无工作待办</div>`
+          }
         </div>
-        ${workList.length
-          ? `<div class="task-list">${workList.map((t) => renderTaskItem(t, { showDate: true, showSchedule: true })).join('')}</div>`
-          : `<div class="card empty-state">当前筛选下暂无工作待办</div>`
-        }
-      </div>
-    ` : ''}
+      ` : ''}
 
-    ${state.listFilter !== 'work' ? `
-      <div style="display:flex;flex-direction:column;gap:6px;">
-        <div class="section-head">
-          <span><span class="dot life"></span>生活清单 · Life</span>
-          <span class="tabular">${lifeList.length}</span>
+      ${state.listFilter !== 'work' ? `
+        <div class="desktop-col" style="gap:6px;">
+          <div class="section-head">
+            <span><span class="dot life"></span>生活清单 · Life</span>
+            <span class="tabular">${lifeList.length}</span>
+          </div>
+          ${lifeList.length
+            ? `<div class="task-list">${lifeList.map((t) => renderTaskItem(t, { showDate: true, showSchedule: true })).join('')}</div>`
+            : `<div class="card empty-state">当前筛选下暂无生活待办</div>`
+          }
         </div>
-        ${lifeList.length
-          ? `<div class="task-list">${lifeList.map((t) => renderTaskItem(t, { showDate: true, showSchedule: true })).join('')}</div>`
-          : `<div class="card empty-state">当前筛选下暂无生活待办</div>`
-        }
-      </div>
-    ` : ''}
+      ` : ''}
+    </div>
   `;
 }
 
@@ -2262,9 +2607,11 @@ function renderSettingsView() {
   const configured = isCloudConfigured();
 
   return `
-    <!-- Google Apps Script Bidirectional Sync + Cloud Roaming -->
-    <div class="section-head"><span>Google 日历双向同步 · 换设备自动漫游</span></div>
-    <section class="settings-group">
+    <div class="desktop-grid-settings">
+      <div class="desktop-col">
+        <!-- Google Apps Script Bidirectional Sync + Cloud Roaming -->
+        <div class="section-head"><span>Google 日历双向同步 · 换设备自动漫游</span></div>
+        <section class="settings-group">
       <div class="field-stack">
         <div style="display:flex;align-items:center;justify-content:space-between;">
           <span class="field-label">Google Apps Script 同步网址</span>
@@ -2326,10 +2673,12 @@ function renderSettingsView() {
           <button type="button" data-autosync="off" class="${!state.settings.autoSync ? 'active' : ''}">手动</button>
         </div>
       </div>
-    </section>
+        </section>
+      </div>
 
-    <!-- .ics Import / Export -->
-    <div class="section-head"><span>.ics 日历文件互通（离线备用）</span></div>
+      <div class="desktop-col">
+        <!-- .ics Import / Export -->
+        <div class="section-head"><span>.ics 日历文件互通（离线备用）</span></div>
     <section class="settings-group">
       <button type="button" id="btnExportIcs" class="settings-row settings-row-clickable">
         <div>
@@ -2385,7 +2734,9 @@ function renderSettingsView() {
         </div>
         <span style="color:var(--danger);font-weight:600;">${state.confirmClearStep ? '确认' : '清空'}</span>
       </button>
-    </section>
+        </section>
+      </div>
+    </div>
   `;
 }
 
@@ -2535,6 +2886,16 @@ function bindDynamicEvents() {
   const btnAddOnSelectedDay = document.getElementById('btnAddOnSelectedDay');
   if (btnAddOnSelectedDay) {
     btnAddOnSelectedDay.onclick = () => openSheet(null, { date: state.selectedDate });
+  }
+
+  const selectedDayMemo = document.getElementById('selectedDayMemo');
+  if (selectedDayMemo) {
+    selectedDayMemo.oninput = (e) => {
+      state.memos[state.selectedDate] = e.target.value;
+      state.memoTimestamps[state.selectedDate] = Date.now();
+      saveAll();
+      scheduleAutoSync();
+    };
   }
 
   // Lists controls
@@ -2793,12 +3154,28 @@ function closeSheet() {
 }
 
 function initStaticBindings() {
-  document.querySelectorAll('.tab-btn').forEach((btn) => {
+  document.querySelectorAll('.tab-btn, .desktop-tab-btn').forEach((btn) => {
     btn.onclick = () => {
       state.tab = btn.dataset.tab;
       state.confirmClearStep = false;
       render();
     };
+  });
+
+  // Desktop keyboard shortcuts (Esc closes modal, N opens New Task)
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeSheet();
+    } else if ((e.key === 'n' || e.key === 'N') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+        const sheet = document.getElementById('taskSheet');
+        if (sheet && sheet.classList.contains('hidden')) {
+          e.preventDefault();
+          openSheet(null);
+        }
+      }
+    }
   });
 
   document.getElementById('btnTopSync').onclick = () => {
