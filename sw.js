@@ -1,11 +1,12 @@
-const CACHE_NAME = 'worklife-ios-pwa-v1.5.0';
+const CACHE_NAME = 'worklife-ios-pwa-v1.6.0';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './manifest.webmanifest',
-  './icons/icon-180.png',
-  './icons/icon-192.png',
-  './icons/icon-512.png'
+  './manifest.webmanifest?v=2',
+  './icons/favicon-32.png?v=2',
+  './icons/icon-180.png?v=2',
+  './icons/icon-192.png?v=2',
+  './icons/icon-512.png?v=2'
 ];
 
 self.addEventListener('install', (event) => {
@@ -33,6 +34,8 @@ self.addEventListener('fetch', (event) => {
   if (
     url.hostname.includes('googleapis.com') ||
     url.hostname.includes('accounts.google.com') ||
+    url.hostname.includes('script.google.com') ||
+    url.hostname.includes('script.googleusercontent.com') ||
     event.request.method !== 'GET'
   ) {
     return;
