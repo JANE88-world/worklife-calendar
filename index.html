@@ -13,9 +13,11 @@
   <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
 
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
-  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=2" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png?v=2" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=2" />
+  <link rel="shortcut icon" href="./icons/favicon-32.png?v=2" />
+  <link rel="manifest" href="./manifest.webmanifest?v=2" />
   <style>
 /* ==========================================================================
    Work & Life iOS PWA — Apple HIG Inspired Design System
@@ -223,6 +225,24 @@ button {
 .top-add-btn:active {
   transform: scale(0.92);
   opacity: 0.88;
+}
+
+
+.brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 0.5px solid var(--separator);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
 .top-nav-title {
@@ -1381,9 +1401,12 @@ button {
   <div class="app-shell">
     <!-- Adaptive Frosted Top Navigation Bar (Mobile: Title+Actions; Desktop: Title + Center Segmented Tabs + Actions) -->
     <header class="top-nav">
-      <div>
-        <h1 id="navTitle" class="top-nav-title">今日聚焦</h1>
-        <div id="navSub" class="top-nav-sub tabular"></div>
+      <div class="brand-wrap">
+        <img src="./icons/icon-180.png?v=2" alt="Logo" class="brand-logo" />
+        <div style="min-width:0;">
+          <h1 id="navTitle" class="top-nav-title">今日聚焦</h1>
+          <div id="navSub" class="top-nav-sub tabular"></div>
+        </div>
       </div>
 
       <!-- Desktop Center Navigation (>= 900px) -->
