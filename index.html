@@ -1,0 +1,3358 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="auto">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>双轨日历 · Work &amp; Life</title>
+
+  <!-- iOS PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="双轨日历" />
+  <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <style>
+/* ==========================================================================
+   Work & Life iOS PWA — Apple HIG Inspired Design System
+   Zero external CSS dependencies, full offline & Light/Dark iOS support
+   ========================================================================== */
+
+:root {
+  --bg: #F2F2F7;
+  --surface: #FFFFFF;
+  --surface-2: #EFEFF4;
+  --surface-translucent: rgba(242, 242, 247, 0.82);
+  --tabbar-bg: rgba(249, 249, 251, 0.86);
+  --separator: rgba(60, 60, 67, 0.14);
+  --separator-strong: rgba(60, 60, 67, 0.24);
+
+  --text: #1C1C1E;
+  --text-2: #636366;
+  --text-3: #8E8E93;
+
+  --work: #007AFF;
+  --work-soft: rgba(0, 122, 255, 0.12);
+  --life: #34C759;
+  --life-soft: rgba(52, 199, 89, 0.13);
+  --danger: #FF3B30;
+  --danger-soft: rgba(255, 59, 48, 0.12);
+  --warn: #FF9500;
+  --warn-soft: rgba(255, 149, 0, 0.14);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.04);
+  --shadow-float: 0 8px 24px rgba(0, 122, 255, 0.28);
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --tabbar-h: 58px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] {
+    --bg: #000000;
+    --surface: #1C1C1E;
+    --surface-2: #2C2C2E;
+    --surface-translucent: rgba(18, 18, 20, 0.82);
+    --tabbar-bg: rgba(22, 22, 24, 0.86);
+    --separator: rgba(84, 84, 88, 0.42);
+    --separator-strong: rgba(84, 84, 88, 0.65);
+
+    --text: #F2F2F7;
+    --text-2: #AEAEB2;
+    --text-3: #8E8E93;
+
+    --work: #0A84FF;
+    --work-soft: rgba(10, 132, 255, 0.18);
+    --life: #30D158;
+    --life-soft: rgba(48, 209, 88, 0.18);
+    --danger: #FF453A;
+    --danger-soft: rgba(255, 69, 58, 0.18);
+    --warn: #FF9F0A;
+    --warn-soft: rgba(255, 159, 10, 0.2);
+
+    --shadow-sm: none;
+    --shadow-card: none;
+    --shadow-float: 0 8px 24px rgba(10, 132, 255, 0.35);
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #000000;
+  --surface: #1C1C1E;
+  --surface-2: #2C2C2E;
+  --surface-translucent: rgba(18, 18, 20, 0.82);
+  --tabbar-bg: rgba(22, 22, 24, 0.86);
+  --separator: rgba(84, 84, 88, 0.42);
+  --separator-strong: rgba(84, 84, 88, 0.65);
+
+  --text: #F2F2F7;
+  --text-2: #AEAEB2;
+  --text-3: #8E8E93;
+
+  --work: #0A84FF;
+  --work-soft: rgba(10, 132, 255, 0.18);
+  --life: #30D158;
+  --life-soft: rgba(48, 209, 88, 0.18);
+  --danger: #FF453A;
+  --danger-soft: rgba(255, 69, 58, 0.18);
+  --warn: #FF9F0A;
+  --warn-soft: rgba(255, 159, 10, 0.2);
+
+  --shadow-sm: none;
+  --shadow-card: none;
+  --shadow-float: 0 8px 24px rgba(10, 132, 255, 0.35);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+}
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* App Shell */
+.app-shell {
+  max-width: 560px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* Sticky Frosted Top Nav */
+.top-nav {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  padding: calc(var(--safe-top) + 10px) 18px 10px;
+  background: var(--surface-translucent);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border-bottom: 0.5px solid var(--separator);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.top-add-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--work);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 122, 255, 0.25);
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+
+.top-add-btn:active {
+  transform: scale(0.92);
+  opacity: 0.88;
+}
+
+.top-nav-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.top-nav-sub {
+  font-size: 12px;
+  color: var(--text-2);
+  margin-top: 1px;
+}
+
+.top-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+
+.icon-btn:active {
+  transform: scale(0.92);
+  opacity: 0.8;
+}
+
+.sync-pill {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 0.5px solid var(--separator);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sync-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--text-3);
+}
+.sync-dot.connected { background: var(--life); }
+.sync-dot.syncing { background: var(--work); animation: pulse 1s infinite; }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
+
+/* Main Scroll View */
+.main-content {
+  flex: 1;
+  padding: 14px 16px calc(var(--tabbar-h) + var(--safe-bottom) + 28px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Cards */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  box-shadow: var(--shadow-card);
+}
+
+.card-tight {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+
+/* Install Banner (only shown in browser mode, not standalone) */
+.install-banner {
+  background: linear-gradient(135deg, var(--work-soft), var(--life-soft));
+  border: 0.5px solid var(--separator);
+  border-radius: var(--radius-lg);
+  padding: 12px 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.install-banner strong {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 2px;
+}
+
+.install-banner p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* Hero Balance Card */
+.hero-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.hero-metrics {
+  flex: 1;
+  min-width: 0;
+}
+
+.hero-date {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--work);
+}
+
+.hero-headline {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 3px 0 8px;
+}
+
+.balance-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+  display: flex;
+  margin-bottom: 6px;
+}
+
+.balance-bar-work { background: var(--work); transition: width 280ms ease; }
+.balance-bar-life { background: var(--life); transition: width 280ms ease; }
+
+.balance-legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  display: inline-block;
+  margin-right: 4px;
+}
+.dot.work { background: var(--work); }
+.dot.life { background: var(--life); }
+
+.ring-wrap {
+  width: 68px;
+  height: 68px;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+.ring-center small {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+/* iOS Segmented Control */
+.segmented {
+  background: var(--surface-2);
+  padding: 3px;
+  border-radius: 11px;
+  display: flex;
+  gap: 2px;
+}
+
+.segmented button {
+  flex: 1;
+  padding: 6px 10px;
+  border-radius: 8.5px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+  transition: all 150ms ease;
+}
+
+.segmented button.active {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* Quick Add Bar */
+.quick-add {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quick-add-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.input-pill {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 0.5px solid var(--separator);
+  background: var(--bg);
+  font-size: 14px;
+  outline: none;
+}
+
+.input-pill:focus {
+  border-color: var(--work);
+}
+
+.btn-primary {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--work);
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.btn-primary:active {
+  transform: scale(0.97);
+  opacity: 0.88;
+}
+
+.btn-secondary {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 11px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.chip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.chip-row::-webkit-scrollbar { display: none; }
+
+.chip {
+  flex-shrink: 0;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 0.5px solid var(--separator);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 130ms ease;
+}
+
+.chip.active-work {
+  background: var(--work-soft);
+  border-color: transparent;
+  color: var(--work);
+  font-weight: 600;
+}
+
+.chip.active-life {
+  background: var(--life-soft);
+  border-color: transparent;
+  color: var(--life);
+  font-weight: 600;
+}
+
+.chip.active-dark {
+  background: var(--text);
+  border-color: transparent;
+  color: var(--bg);
+  font-weight: 600;
+}
+
+/* Section Headers */
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+/* Task Rows */
+.task-list {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+
+.task-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 15px;
+  position: relative;
+  transition: background 120ms ease;
+}
+
+.task-item + .task-item::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 48px;
+  right: 0;
+  height: 0.5px;
+  background: var(--separator);
+}
+
+.task-item:active {
+  background: var(--surface-2);
+}
+
+.task-item.done {
+  opacity: 0.58;
+}
+
+.check-btn {
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 999px;
+  border: 1.8px solid var(--text-3);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 150ms ease;
+}
+
+.check-btn.work { border-color: var(--work); }
+.check-btn.life { border-color: var(--life); }
+.check-btn.checked.work { background: var(--work); border-color: var(--work); color: #FFF; }
+.check-btn.checked.life { background: var(--life); border-color: var(--life); color: #FFF; }
+
+.task-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.task-title {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+  word-break: break-word;
+  line-height: 1.38;
+}
+
+.task-item.done .task-title {
+  text-decoration: line-through;
+  color: var(--text-2);
+}
+
+.star-badge {
+  color: var(--danger);
+  margin-right: 4px;
+  font-size: 13px;
+}
+
+.task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.tag-pill {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.tag-pill.work { background: var(--work-soft); color: var(--work); }
+.tag-pill.life { background: var(--life-soft); color: var(--life); }
+.tag-pill.gcal { background: var(--surface-2); color: var(--text-2); font-weight: 500; }
+
+.schedule-mini-btn {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--work-soft);
+  color: var(--work);
+  font-size: 12px;
+  font-weight: 600;
+  align-self: center;
+}
+
+/* Calendar Grid (Apple Calendar Style) */
+.cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.cal-month-title {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-3);
+  margin-bottom: 6px;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.cal-day {
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  position: relative;
+  transition: background 120ms ease;
+}
+
+.cal-day.other-month {
+  opacity: 0.35;
+}
+
+.cal-day-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.cal-day.today .cal-day-num {
+  color: var(--work);
+  font-weight: 700;
+}
+
+.cal-day.selected .cal-day-num {
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 700;
+}
+
+.cal-day.today.selected .cal-day-num {
+  background: var(--work);
+  color: #FFFFFF;
+}
+
+.cal-dots {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 5px;
+}
+
+.cal-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+}
+.cal-dot.work { background: var(--work); }
+.cal-dot.life { background: var(--life); }
+
+/* Week Strip */
+.week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.week-day-pill {
+  padding: 8px 4px;
+  border-radius: 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.week-day-pill.selected {
+  background: var(--work);
+  color: #FFFFFF;
+}
+
+.week-day-pill .num {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.week-day-pill.selected .num {
+  color: #FFFFFF;
+}
+
+/* iOS Settings List */
+.settings-group {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  position: relative;
+  width: 100%;
+  text-align: left;
+}
+
+.settings-row + .settings-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 0;
+  height: 0.5px;
+  background: var(--separator);
+}
+
+.settings-row-clickable:active {
+  background: var(--surface-2);
+}
+
+.settings-label {
+  font-size: 14.5px;
+  font-weight: 500;
+}
+
+.settings-desc {
+  font-size: 12px;
+  color: var(--text-2);
+  margin-top: 2px;
+}
+
+.field-stack {
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.field-input, .field-select, .field-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 0.5px solid var(--separator-strong);
+  background: var(--bg);
+  font-size: 14px;
+  outline: none;
+}
+
+.field-input:focus, .field-select:focus, .field-textarea:focus {
+  border-color: var(--work);
+}
+
+.guide-box {
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 12.5px;
+  color: var(--text-2);
+  line-height: 1.6;
+}
+
+.guide-box ol {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.guide-box code {
+  background: var(--surface-2);
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  color: var(--text);
+  word-break: break-all;
+}
+
+/* Memo Box */
+.memo-textarea {
+  width: 100%;
+  border: none;
+  background: transparent;
+  resize: none;
+  outline: none;
+  font-size: 14px;
+  color: var(--text);
+  min-height: 54px;
+}
+
+.memo-textarea::placeholder {
+  color: var(--text-3);
+}
+
+/* Floating Add Button */
+.fab {
+  position: fixed;
+  right: max(18px, calc((100vw - 560px) / 2 + 18px));
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 16px);
+  z-index: 35;
+  width: 54px;
+  height: 54px;
+  border-radius: 999px;
+  background: var(--work);
+  color: #FFFFFF;
+  box-shadow: var(--shadow-float);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 140ms ease;
+}
+
+.fab:active {
+  transform: scale(0.92);
+}
+
+/* iOS Bottom Tab Bar */
+.tab-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  height: calc(var(--tabbar-h) + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
+  background: var(--tabbar-bg);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border-top: 0.5px solid var(--separator);
+  display: flex;
+  justify-content: center;
+}
+
+.tab-bar-inner {
+  width: 100%;
+  max-width: 560px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.tab-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--text-3);
+  font-size: 10.5px;
+  font-weight: 500;
+  transition: color 120ms ease;
+}
+
+.tab-btn.active {
+  color: var(--work);
+  font-weight: 600;
+}
+
+.tab-btn svg {
+  width: 23px;
+  height: 23px;
+}
+
+/* Bottom Sheet Modal (iOS Sheet) */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.38);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.sheet-backdrop.hidden {
+  display: none;
+}
+
+.sheet-panel {
+  width: 100%;
+  max-width: 560px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  background: var(--surface);
+  border-radius: 24px 24px 0 0;
+  padding: 10px 18px calc(var(--safe-bottom) + 20px);
+  animation: slideUp 210ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes slideUp {
+  from { transform: translateY(40px); opacity: 0.6; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.sheet-handle {
+  width: 38px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--separator-strong);
+  margin: 0 auto 12px;
+}
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.sheet-title {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.form-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.domain-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.domain-opt {
+  height: 42px;
+  border-radius: 12px;
+  border: 1px solid var(--separator);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.domain-opt.active-work {
+  background: var(--work-soft);
+  border-color: var(--work);
+  color: var(--work);
+}
+
+.domain-opt.active-life {
+  background: var(--life-soft);
+  border-color: var(--life);
+  color: var(--life);
+}
+
+.prio-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.prio-opt {
+  height: 36px;
+  border-radius: 10px;
+  border: 0.5px solid var(--separator-strong);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.prio-opt.active {
+  background: var(--work-soft);
+  border-color: var(--work);
+  color: var(--work);
+  font-weight: 600;
+}
+
+.sheet-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+}
+
+.btn-danger-text {
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 10px;
+}
+
+/* Empty State */
+.empty-state {
+  text-align: center;
+  padding: 28px 16px;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: calc(var(--safe-top) + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 80;
+  background: rgba(28, 28, 30, 0.92);
+  color: #FFFFFF;
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.toast.hidden {
+  opacity: 0;
+}
+
+.hidden {
+  display: none !important;
+}
+
+  </style>
+
+  <!-- Google Identity Services for optional client-side Google Calendar sync (non-blocking for offline) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Frosted Top Navigation Bar (Apple Calendar style: Title + Sync Pill + Top-Right Add) -->
+    <header class="top-nav">
+      <div>
+        <h1 id="navTitle" class="top-nav-title">今日聚焦</h1>
+        <div id="navSub" class="top-nav-sub tabular"></div>
+      </div>
+      <div class="top-nav-actions">
+        <button id="btnTopSync" class="sync-pill" type="button" aria-label="同步状态">
+          <span id="topSyncDot" class="sync-dot"></span>
+          <span id="topSyncText">本地</span>
+        </button>
+        <button id="fabAdd" class="top-add-btn" type="button" aria-label="新建事项">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Dynamic View -->
+    <main id="mainView" class="main-content"></main>
+
+    <!-- Native iOS Bottom Tab Bar -->
+    <nav class="tab-bar" aria-label="主导航">
+      <div class="tab-bar-inner">
+        <button class="tab-btn active" data-tab="today" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polyline points="12 7 12 12 15.5 14"></polyline>
+          </svg>
+          <span>今日</span>
+        </button>
+        <button class="tab-btn" data-tab="calendar" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="17" rx="3"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span>日历</span>
+        </button>
+        <button class="tab-btn" data-tab="lists" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="8" y1="6" x2="21" y2="6"></line>
+            <line x1="8" y1="12" x2="21" y2="12"></line>
+            <line x1="8" y1="18" x2="21" y2="18"></line>
+            <circle cx="4" cy="6" r="1" fill="currentColor"></circle>
+            <circle cx="4" cy="12" r="1" fill="currentColor"></circle>
+            <circle cx="4" cy="18" r="1" fill="currentColor"></circle>
+          </svg>
+          <span>清单</span>
+        </button>
+        <button class="tab-btn" data-tab="settings" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 1-9 9m9-9a9 9 0 0 0-9-9m9 9H3m9 9a9 9 0 0 1-9-9m9 9c1.66 0 3-4.03 3-9s-1.34-9-3-9m0 18c-1.66 0-3-4.03-3-9s1.34-9 3-9"></path>
+          </svg>
+          <span>同步</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- iOS Bottom Sheet: Create / Edit Task -->
+  <div id="taskSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <span id="sheetTitle" class="sheet-title">新建事项</span>
+        <button id="btnCloseSheet" class="icon-btn" type="button" aria-label="关闭">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="taskForm" class="form-grid">
+        <input type="hidden" id="editId" />
+
+        <div class="domain-toggle">
+          <button type="button" class="domain-opt" data-form-domain="work">
+            <span class="dot work"></span>工作 · Work
+          </button>
+          <button type="button" class="domain-opt" data-form-domain="life">
+            <span class="dot life"></span>生活 · Life
+          </button>
+        </div>
+
+        <div>
+          <input id="fTitle" class="field-input" type="text" required placeholder="输入事项内容..." />
+        </div>
+
+        <div>
+          <div class="field-label" style="margin-bottom:6px;">场景标签</div>
+          <div id="fCategoryChips" class="chip-row" style="margin-bottom:6px;"></div>
+          <input id="fCategory" class="field-input" type="text" placeholder="自定义标签（可选）" />
+        </div>
+
+        <div class="form-row-2">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+              <span class="field-label">日期</span>
+              <span style="display:flex;gap:8px;font-size:12px;">
+                <button type="button" data-qdate="today" style="color:var(--work);font-weight:600;">今天</button>
+                <button type="button" data-qdate="tomorrow" style="color:var(--work);font-weight:600;">明天</button>
+                <button type="button" data-qdate="none" style="color:var(--text-3);">不排期</button>
+              </span>
+            </div>
+            <input id="fDate" class="field-input" type="date" />
+          </div>
+          <div>
+            <div class="field-label" style="margin-bottom:5px;">具体时间（可选）</div>
+            <input id="fTime" class="field-input" type="time" />
+          </div>
+        </div>
+
+        <div>
+          <div class="field-label" style="margin-bottom:5px;">时段划分</div>
+          <select id="fSlot" class="field-select">
+            <option value="morning">☀️ 上午 · 核心深度</option>
+            <option value="afternoon">🌤️ 下午 · 推进协作</option>
+            <option value="evening">🌙 晚间 · 生活留白</option>
+            <option value="allday">📌 全天灵活</option>
+          </select>
+        </div>
+
+        <div>
+          <div class="field-label" style="margin-bottom:5px;">优先级</div>
+          <div class="prio-row">
+            <button type="button" class="prio-opt" data-form-prio="high">★ 高 · 核心</button>
+            <button type="button" class="prio-opt" data-form-prio="medium">● 中 · 常规</button>
+            <button type="button" class="prio-opt" data-form-prio="low">○ 低 · 弹性</button>
+          </div>
+        </div>
+
+        <div>
+          <textarea id="fNote" class="field-textarea" rows="2" placeholder="备注、地点或验收要点..."></textarea>
+        </div>
+
+        <div class="sheet-actions">
+          <button type="button" id="btnDeleteTask" class="btn-danger-text hidden">删除</button>
+          <div style="display:flex;gap:8px;margin-left:auto;">
+            <button type="button" id="btnCancelSheet" class="btn-secondary">取消</button>
+            <button type="submit" class="btn-primary">保存</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Hidden File Inputs for Import -->
+  <input id="fileImportIcs" type="file" accept=".ics,text/calendar" class="hidden" />
+  <input id="fileImportJson" type="file" accept=".json,application/json" class="hidden" />
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+
+(function() {
+  'use strict';
+
+  const __ICS__ = (function() {
+/**
+ * RFC 5545 .ics Import & Export Utilities
+ * Works 100% offline in Safari / iOS PWA
+ */
+
+function escapeIcsText(str) {
+  return String(str || '')
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, '\\n')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,');
+}
+
+function unescapeIcsText(str) {
+  return String(str || '')
+    .replace(/\\n/gi, '\n')
+    .replace(/\\,/g, ',')
+    .replace(/\\;/g, ';')
+    .replace(/\\\\/g, '\\');
+}
+
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+
+function addOneDay(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, m - 1, d + 1);
+  return `${dt.getFullYear()}${pad2(dt.getMonth() + 1)}${pad2(dt.getDate())}`;
+}
+
+function addOneHour(dateStr, timeStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const [hh, mm] = timeStr.split(':').map(Number);
+  const dt = new Date(y, m - 1, d, hh + 1, mm);
+  return `${dt.getFullYear()}${pad2(dt.getMonth() + 1)}${pad2(dt.getDate())}T${pad2(dt.getHours())}${pad2(dt.getMinutes())}00`;
+}
+
+function inferSlotFromTime(timeStr) {
+  if (!timeStr) return 'allday';
+  const hour = parseInt(timeStr.split(':')[0], 10);
+  if (Number.isNaN(hour)) return 'allday';
+  if (hour < 12) return 'morning';
+  if (hour < 18) return 'afternoon';
+  return 'evening';
+}
+
+function exportTasksToICS(tasks) {
+  const scheduled = tasks.filter((t) => Boolean(t.date));
+  const now = new Date();
+  const stamp = `${now.getUTCFullYear()}${pad2(now.getUTCMonth() + 1)}${pad2(now.getUTCDate())}T${pad2(now.getUTCHours())}${pad2(now.getUTCMinutes())}${pad2(now.getUTCSeconds())}Z`;
+
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//WorkLifeCalendar//iOS PWA//CN',
+    'CALSCALE:GREGORIAN',
+    'X-WR-CALNAME:双轨日历 Work & Life'
+  ];
+
+  for (const t of scheduled) {
+    const prefix = t.domain === 'work' ? '[工作]' : '[生活]';
+    const doneMark = t.done ? '✓ ' : '';
+    const dateCompact = t.date.replace(/-/g, '');
+    const uid = t.googleEventId || `${t.id}@worklife.pwa`;
+
+    lines.push('BEGIN:VEVENT');
+    lines.push(`UID:${uid}`);
+    lines.push(`DTSTAMP:${stamp}`);
+
+    if (t.time) {
+      const hhmm = t.time.replace(':', '') + '00';
+      lines.push(`DTSTART:${dateCompact}T${hhmm}`);
+      lines.push(`DTEND:${addOneHour(t.date, t.time)}`);
+    } else {
+      lines.push(`DTSTART;VALUE=DATE:${dateCompact}`);
+      lines.push(`DTEND;VALUE=DATE:${addOneDay(t.date)}`);
+    }
+
+    lines.push(`SUMMARY:${escapeIcsText(`${doneMark}${prefix} ${t.title}`)}`);
+    if (t.category) {
+      lines.push(`CATEGORIES:${escapeIcsText(t.category)}`);
+    }
+    if (t.note) {
+      lines.push(`DESCRIPTION:${escapeIcsText(t.note)}`);
+    }
+    lines.push('END:VEVENT');
+  }
+
+  lines.push('END:VCALENDAR');
+  return lines.join('\r\n');
+}
+
+function parseIcsDateValue(rawVal) {
+  const val = rawVal.trim();
+  // All-day: YYYYMMDD
+  if (/^\d{8}$/.test(val)) {
+    return {
+      date: `${val.slice(0, 4)}-${val.slice(4, 6)}-${val.slice(6, 8)}`,
+      time: ''
+    };
+  }
+  // UTC timestamp: YYYYMMDDTHHMMSSZ
+  const utcMatch = val.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/);
+  if (utcMatch) {
+    const dt = new Date(Date.UTC(
+      Number(utcMatch[1]),
+      Number(utcMatch[2]) - 1,
+      Number(utcMatch[3]),
+      Number(utcMatch[4]),
+      Number(utcMatch[5]),
+      Number(utcMatch[6])
+    ));
+    return {
+      date: `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`,
+      time: `${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`
+    };
+  }
+  // Floating / TZID local timestamp: YYYYMMDDTHHMMSS
+  const localMatch = val.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})/);
+  if (localMatch) {
+    return {
+      date: `${localMatch[1]}-${localMatch[2]}-${localMatch[3]}`,
+      time: `${localMatch[4]}:${localMatch[5]}`
+    };
+  }
+  return { date: '', time: '' };
+}
+
+function parseICS(icsText) {
+  // RFC 5545 line unfolding
+  const unfolded = String(icsText || '').replace(/\r?\n[ \t]/g, '');
+  const rawLines = unfolded.split(/\r?\n/);
+
+  const events = [];
+  let current = null;
+
+  for (const line of rawLines) {
+    if (line === 'BEGIN:VEVENT') {
+      current = {};
+      continue;
+    }
+    if (line === 'END:VEVENT') {
+      if (current && current.summary) {
+        events.push(current);
+      }
+      current = null;
+      continue;
+    }
+    if (!current) continue;
+
+    const colonIdx = line.indexOf(':');
+    if (colonIdx === -1) continue;
+    const keyPart = line.slice(0, colonIdx).toUpperCase();
+    const valPart = line.slice(colonIdx + 1);
+    const propName = keyPart.split(';')[0];
+
+    if (propName === 'UID') current.uid = valPart.trim();
+    else if (propName === 'SUMMARY') current.summary = unescapeIcsText(valPart).trim();
+    else if (propName === 'DESCRIPTION') current.description = unescapeIcsText(valPart).trim();
+    else if (propName === 'CATEGORIES') current.category = unescapeIcsText(valPart).split(',')[0].trim();
+    else if (propName === 'DTSTART') {
+      const parsed = parseIcsDateValue(valPart);
+      current.date = parsed.date;
+      current.time = parsed.time;
+    }
+  }
+
+  return events.map((ev) => {
+    let title = ev.summary || '未命名日程';
+    let done = false;
+    let domain = 'work';
+
+    if (/^[✓✔]\s*/.test(title)) {
+      done = true;
+      title = title.replace(/^[✓✔]\s*/, '').trim();
+    }
+
+    if (/^\[生活\]/.test(title) || /生活|健身|运动|旅行|聚餐|晚餐|看展|画画|体检|家庭|生日/.test(title)) {
+      domain = 'life';
+    }
+    if (/^\[工作\]/.test(title)) {
+      domain = 'work';
+    }
+    title = title.replace(/^\[(工作|生活)\]\s*/, '').trim();
+
+    return {
+      icsUid: ev.uid || '',
+      title,
+      domain,
+      category: ev.category || (domain === 'work' ? '日历导入' : '生活日程'),
+      date: ev.date || '',
+      time: ev.time || '',
+      slot: inferSlotFromTime(ev.time),
+      priority: 'medium',
+      done,
+      note: ev.description || ''
+    };
+  });
+}
+
+    return { exportTasksToICS, parseICS, inferSlotFromTime };
+  })();
+
+  const __GSYNC__ = (function() {
+    const { inferSlotFromTime } = __ICS__;
+/**
+ * Client-side Google Calendar API v3 Bidirectional Sync
+ * Uses Google Identity Services (OAuth 2.0 Implicit Token Client) — Zero backend required.
+ */
+
+const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar';
+const API_BASE = 'https://www.googleapis.com/calendar/v3';
+
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+
+function formatLocalDate(d) {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function addDaysStr(dateStr, delta) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, m - 1, d + delta);
+  return formatLocalDate(dt);
+}
+
+function buildTimezoneOffset(dateObj) {
+  const offsetMin = -dateObj.getTimezoneOffset();
+  const sign = offsetMin >= 0 ? '+' : '-';
+  const abs = Math.abs(offsetMin);
+  return `${sign}${pad2(Math.floor(abs / 60))}:${pad2(abs % 60)}`;
+}
+
+function isGsiLoaded() {
+  return Boolean(window.google && window.google.accounts && window.google.accounts.oauth2);
+}
+
+function requestGoogleAccessToken(clientId, promptMode = 'consent') {
+  return new Promise((resolve, reject) => {
+    if (!clientId || !clientId.trim()) {
+      reject(new Error('请先填写你的 Google OAuth Client ID'));
+      return;
+    }
+    if (!isGsiLoaded()) {
+      reject(new Error('Google 登录组件未加载（请检查网络是否可访问 Google 服务）'));
+      return;
+    }
+
+    try {
+      const tokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: clientId.trim(),
+        scope: CALENDAR_SCOPE,
+        callback: (resp) => {
+          if (resp.error) {
+            reject(new Error(resp.error_description || resp.error));
+            return;
+          }
+          resolve({
+            accessToken: resp.access_token,
+            expiresAt: Date.now() + (Number(resp.expires_in || 3500) - 60) * 1000
+          });
+        },
+        error_callback: (err) => {
+          reject(new Error(err?.message || 'Google 授权窗口已取消或被拦截'));
+        }
+      });
+
+      tokenClient.requestAccessToken({ prompt: promptMode });
+    } catch (e) {
+      reject(e);
+    }
+  });
+}
+
+async function gcalFetch(token, path, options = {}) {
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      ...(options.headers || {})
+    }
+  });
+
+  if (res.status === 204) return null;
+  if (!res.ok) {
+    let detail = `HTTP ${res.status}`;
+    try {
+      const errJson = await res.json();
+      detail = errJson?.error?.message || detail;
+    } catch (_) {}
+    const err = new Error(detail);
+    err.status = res.status;
+    throw err;
+  }
+  return res.json();
+}
+
+async function fetchGoogleCalendars(token) {
+  const data = await gcalFetch(token, '/users/me/calendarList?minAccessRole=writer');
+  return (data.items || []).map((c) => ({
+    id: c.id,
+    summary: c.primary ? `${c.summary}（主日历）` : c.summary,
+    primary: Boolean(c.primary)
+  }));
+}
+
+function taskToGoogleEventBody(task, includeDomainTag) {
+  const prefix = includeDomainTag ? (task.domain === 'work' ? '[工作] ' : '[生活] ') : '';
+  const donePrefix = task.done ? '✓ ' : '';
+  const summary = `${donePrefix}${prefix}${task.title}`;
+
+  const descParts = [];
+  if (task.category) descParts.push(`标签：${task.category}`);
+  if (task.priority === 'high') descParts.push('优先级：核心优先');
+  if (task.note) descParts.push(task.note);
+
+  const body = {
+    summary,
+    description: descParts.join('\n'),
+    extendedProperties: {
+      private: {
+        worklifeApp: '1',
+        localId: task.id,
+        domain: task.domain,
+        category: task.category || '',
+        priority: task.priority || 'medium',
+        slot: task.slot || 'allday',
+        done: task.done ? '1' : '0'
+      }
+    }
+  };
+
+  if (task.time) {
+    const [y, m, d] = task.date.split('-').map(Number);
+    const [hh, mm] = task.time.split(':').map(Number);
+    const startDt = new Date(y, m - 1, d, hh, mm, 0);
+    const endDt = new Date(startDt.getTime() + 60 * 60 * 1000);
+    const tz = buildTimezoneOffset(startDt);
+
+    body.start = {
+      dateTime: `${formatLocalDate(startDt)}T${pad2(startDt.getHours())}:${pad2(startDt.getMinutes())}:00${tz}`
+    };
+    body.end = {
+      dateTime: `${formatLocalDate(endDt)}T${pad2(endDt.getHours())}:${pad2(endDt.getMinutes())}:00${tz}`
+    };
+  } else {
+    body.start = { date: task.date };
+    body.end = { date: addDaysStr(task.date, 1) };
+  }
+
+  return body;
+}
+
+function googleEventToTaskFields(ev, calendarId, workCalId, lifeCalId) {
+  const priv = ev.extendedProperties?.private || {};
+  let summary = (ev.summary || '未命名 Google 日程').trim();
+  let done = priv.done === '1';
+
+  if (/^[✓✔]\s*/.test(summary)) {
+    done = true;
+    summary = summary.replace(/^[✓✔]\s*/, '').trim();
+  }
+
+  let domain = priv.domain;
+  if (!domain) {
+    if (workCalId !== lifeCalId) {
+      domain = calendarId === lifeCalId ? 'life' : 'work';
+    } else if (/^\[生活\]/.test(summary)) {
+      domain = 'life';
+    } else if (/^\[工作\]/.test(summary)) {
+      domain = 'work';
+    } else {
+      domain = 'work';
+    }
+  }
+
+  const cleanTitle = summary.replace(/^\[(工作|生活)\]\s*/, '').trim();
+
+  let date = '';
+  let time = '';
+  if (ev.start?.date) {
+    date = ev.start.date;
+  } else if (ev.start?.dateTime) {
+    const dt = new Date(ev.start.dateTime);
+    date = formatLocalDate(dt);
+    time = `${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`;
+  }
+
+  const slot = priv.slot || inferSlotFromTime(time);
+
+  // Clean description lines generated by app
+  let note = (ev.description || '').trim();
+  if (priv.worklifeApp === '1') {
+    note = note
+      .split('\n')
+      .filter((line) => !line.startsWith('标签：') && !line.startsWith('优先级：'))
+      .join('\n')
+      .trim();
+  }
+
+  return {
+    title: cleanTitle || '未命名日程',
+    domain,
+    category: priv.category || (domain === 'work' ? 'Google 工作' : 'Google 生活'),
+    date,
+    time,
+    slot,
+    priority: priv.priority || 'medium',
+    done,
+    note,
+    googleEventId: ev.id,
+    googleCalendarId: calendarId,
+    googleUpdated: ev.updated ? Date.parse(ev.updated) : Date.now()
+  };
+}
+
+/**
+ * Full bidirectional sync between local tasks and selected Google Calendar(s)
+ */
+async function syncWithGoogleCalendar({
+  token,
+  tasks,
+  deletedGoogleEvents = [],
+  workCalId = 'primary',
+  lifeCalId = 'primary',
+  uidFn
+}) {
+  const nextTasks = tasks.map((t) => ({ ...t }));
+  const remainingDeletes = [];
+  const stats = {
+    pulledNew: 0,
+    pulledUpdated: 0,
+    pushedCreated: 0,
+    pushedUpdated: 0,
+    pushedDeleted: 0
+  };
+
+  const sameCalendar = workCalId === lifeCalId;
+
+  // 1. Push pending local deletions
+  for (const del of deletedGoogleEvents) {
+    try {
+      await gcalFetch(
+        token,
+        `/calendars/${encodeURIComponent(del.calendarId || 'primary')}/events/${encodeURIComponent(del.eventId)}`,
+        { method: 'DELETE' }
+      );
+      stats.pushedDeleted++;
+    } catch (err) {
+      if (err.status === 404 || err.status === 410) {
+        stats.pushedDeleted++;
+      } else {
+        remainingDeletes.push(del);
+      }
+    }
+  }
+
+  // 2. Pull remote events in [-30d, +90d]
+  const now = new Date();
+  const timeMin = new Date(now.getTime() - 30 * 86400 * 1000).toISOString();
+  const timeMax = new Date(now.getTime() + 90 * 86400 * 1000).toISOString();
+  const calIdsToPull = sameCalendar ? [workCalId] : [workCalId, lifeCalId];
+
+  const remoteSeenIds = new Set();
+
+  for (const calId of calIdsToPull) {
+    const query = new URLSearchParams({
+      singleEvents: 'true',
+      orderBy: 'startTime',
+      timeMin,
+      timeMax,
+      maxResults: '250'
+    });
+
+    const data = await gcalFetch(
+      token,
+      `/calendars/${encodeURIComponent(calId)}/events?${query.toString()}`
+    );
+
+    for (const ev of data.items || []) {
+      if (ev.status === 'cancelled') continue;
+      if (!ev.start || (!ev.start.date && !ev.start.dateTime)) continue;
+      remoteSeenIds.add(ev.id);
+
+      const parsed = googleEventToTaskFields(ev, calId, workCalId, lifeCalId);
+      const localIdx = nextTasks.findIndex(
+        (t) => t.googleEventId === ev.id || (ev.extendedProperties?.private?.localId && t.id === ev.extendedProperties.private.localId)
+      );
+
+      if (localIdx === -1) {
+        nextTasks.push({
+          id: uidFn(),
+          ...parsed,
+          updatedAt: parsed.googleUpdated
+        });
+        stats.pulledNew++;
+      } else {
+        const localTask = nextTasks[localIdx];
+        const localUpdated = localTask.updatedAt || 0;
+        // Remote wins only if strictly newer than local edit (with 2s grace window)
+        if (parsed.googleUpdated > localUpdated + 2000) {
+          nextTasks[localIdx] = {
+            ...localTask,
+            ...parsed,
+            updatedAt: parsed.googleUpdated
+          };
+          stats.pulledUpdated++;
+        } else if (!localTask.googleEventId) {
+          localTask.googleEventId = ev.id;
+          localTask.googleCalendarId = calId;
+        }
+      }
+    }
+  }
+
+  // 3. Push local scheduled tasks (create or patch)
+  for (let i = 0; i < nextTasks.length; i++) {
+    const t = nextTasks[i];
+    if (!t.date) continue; // Inbox (unscheduled) tasks stay local until dated
+
+    const targetCalId = t.domain === 'life' ? lifeCalId : workCalId;
+    const body = taskToGoogleEventBody(t, sameCalendar);
+
+    if (!t.googleEventId) {
+      const created = await gcalFetch(
+        token,
+        `/calendars/${encodeURIComponent(targetCalId)}/events`,
+        {
+          method: 'POST',
+          body: JSON.stringify(body)
+        }
+      );
+      const gTime = created.updated ? Date.parse(created.updated) : Date.now();
+      nextTasks[i] = {
+        ...t,
+        googleEventId: created.id,
+        googleCalendarId: targetCalId,
+        googleUpdated: gTime,
+        updatedAt: gTime
+      };
+      stats.pushedCreated++;
+    } else if ((t.updatedAt || 0) > (t.googleUpdated || 0) + 1000) {
+      // If user moved task between Work & Life calendars, delete old & recreate in target calendar
+      const oldCalId = t.googleCalendarId || targetCalId;
+      if (oldCalId !== targetCalId) {
+        try {
+          await gcalFetch(
+            token,
+            `/calendars/${encodeURIComponent(oldCalId)}/events/${encodeURIComponent(t.googleEventId)}`,
+            { method: 'DELETE' }
+          );
+        } catch (_) {}
+        const created = await gcalFetch(
+          token,
+          `/calendars/${encodeURIComponent(targetCalId)}/events`,
+          { method: 'POST', body: JSON.stringify(body) }
+        );
+        const gTime = created.updated ? Date.parse(created.updated) : Date.now();
+        nextTasks[i] = {
+          ...t,
+          googleEventId: created.id,
+          googleCalendarId: targetCalId,
+          googleUpdated: gTime,
+          updatedAt: gTime
+        };
+      } else {
+        const updated = await gcalFetch(
+          token,
+          `/calendars/${encodeURIComponent(targetCalId)}/events/${encodeURIComponent(t.googleEventId)}`,
+          { method: 'PATCH', body: JSON.stringify(body) }
+        );
+        const gTime = updated.updated ? Date.parse(updated.updated) : Date.now();
+        nextTasks[i] = {
+          ...t,
+          googleUpdated: gTime,
+          updatedAt: gTime
+        };
+      }
+      stats.pushedUpdated++;
+    }
+  }
+
+  return {
+    tasks: nextTasks,
+    deletedGoogleEvents: remainingDeletes,
+    stats
+  };
+}
+
+    return { isGsiLoaded, requestGoogleAccessToken, fetchGoogleCalendars, syncWithGoogleCalendar };
+  })();
+
+  (function() {
+    const { exportTasksToICS, parseICS, inferSlotFromTime } = __ICS__;
+    const { isGsiLoaded, requestGoogleAccessToken, fetchGoogleCalendars, syncWithGoogleCalendar } = __GSYNC__;
+
+
+const KEYS = {
+  TASKS: 'wl_ios_tasks_v1',
+  MEMOS: 'wl_ios_memos_v1',
+  DELETED_GCAL: 'wl_ios_deleted_gcal_v1',
+  SETTINGS: 'wl_ios_settings_v1',
+  INSTALL_DISMISSED: 'wl_ios_install_dismissed_v1'
+};
+
+const WORK_CATS = ['深度研究', '晨会/路演', '模型/数据', '客户服务', '日常跟踪'];
+const LIFE_CATS = ['健康运动', '个人兴趣', '旅行规划', '陪伴与生活', '生活琐事'];
+const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'];
+const SLOTS = {
+  morning: { label: '上午 · 核心深度', icon: '☀️' },
+  afternoon: { label: '下午 · 推进协作', icon: '🌤️' },
+  evening: { label: '晚间 · 生活留白', icon: '🌙' },
+  allday: { label: '全天灵活', icon: '📌' }
+};
+
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+
+function formatDate(d) {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function parseDate(str) {
+  const [y, m, d] = str.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function addDays(dateStr, delta) {
+  const dt = parseDate(dateStr);
+  dt.setDate(dt.getDate() + delta);
+  return formatDate(dt);
+}
+
+function getTodayStr() {
+  return formatDate(new Date());
+}
+
+function getMondayStr(dateStr) {
+  const dt = parseDate(dateStr);
+  const diff = (dt.getDay() + 6) % 7;
+  dt.setDate(dt.getDate() - diff);
+  return formatDate(dt);
+}
+
+function formatDateCN(dateStr) {
+  const dt = parseDate(dateStr);
+  const wd = WEEKDAYS[(dt.getDay() + 6) % 7];
+  return `${dt.getMonth() + 1}月${dt.getDate()}日 周${wd}`;
+}
+
+function uid() {
+  return 'wl_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function createStarterTasks() {
+  const today = getTodayStr();
+  const mon = getMondayStr(today);
+  const now = Date.now();
+  return [
+    {
+      id: uid(),
+      title: '12月晨会纪要与核心要点整理',
+      domain: 'work',
+      category: '晨会/路演',
+      date: today,
+      slot: 'morning',
+      time: '08:30',
+      priority: 'high',
+      done: true,
+      note: '确认本周发言重点与数据口径',
+      updatedAt: now
+    },
+    {
+      id: uid(),
+      title: '重点公司盈利预测与估值模型复核',
+      domain: 'work',
+      category: '深度研究',
+      date: today,
+      slot: 'afternoon',
+      time: '14:00',
+      priority: 'high',
+      done: false,
+      note: '核对主营业务拆分与敏感性分析',
+      updatedAt: now
+    },
+    {
+      id: uid(),
+      title: '晚间拉伸 30 分钟 + 散步放空',
+      domain: 'life',
+      category: '健康运动',
+      date: today,
+      slot: 'evening',
+      time: '19:30',
+      priority: 'medium',
+      done: false,
+      note: '放下工作消息，切换到生活节奏',
+      updatedAt: now
+    },
+    {
+      id: uid(),
+      title: '行业月报核心数据图与边际变化更新',
+      domain: 'work',
+      category: '深度研究',
+      date: addDays(today, 1),
+      slot: 'morning',
+      time: '09:30',
+      priority: 'high',
+      done: false,
+      note: '对比各子行业景气与订单兑现',
+      updatedAt: now
+    },
+    {
+      id: uid(),
+      title: '晚间国画临摹练习（45 分钟）',
+      domain: 'life',
+      category: '个人兴趣',
+      date: addDays(today, 1),
+      slot: 'evening',
+      time: '20:30',
+      priority: 'medium',
+      done: false,
+      note: '专注笔法与调墨，不赶进度',
+      updatedAt: now
+    },
+    {
+      id: uid(),
+      title: '周四晚间留白 · 共进晚餐',
+      domain: 'life',
+      category: '陪伴与生活',
+      date: addDays(mon, 3),
+      slot: 'evening',
+      time: '19:00',
+      priority: 'high',
+      done: false,
+      note: '提前收尾工作，不带电脑出门',
+      updatedAt: now
+    },
+    {
+      id: uid(),
+      title: '整理欧洲自由行博物馆参观顺序与预约',
+      domain: 'life',
+      category: '旅行规划',
+      date: addDays(mon, 5),
+      slot: 'morning',
+      time: '10:30',
+      priority: 'medium',
+      done: false,
+      note: '核对奥赛、橘园等核心展馆时间',
+      updatedAt: now
+    },
+    {
+      id: uid(),
+      title: '2027 宏观与策略头部卖方观点汇总',
+      domain: 'work',
+      category: '深度研究',
+      date: '',
+      slot: 'allday',
+      time: '',
+      priority: 'medium',
+      done: false,
+      note: '未排期灵感箱，可随时一键排入今天',
+      updatedAt: now
+    },
+    {
+      id: uid(),
+      title: '预约年度体检',
+      domain: 'life',
+      category: '健康运动',
+      date: '',
+      slot: 'allday',
+      time: '',
+      priority: 'medium',
+      done: false,
+      note: '找一个相对清闲的工作日上午',
+      updatedAt: now
+    }
+  ];
+}
+
+// Application State
+const todayStr = getTodayStr();
+const todayDt = parseDate(todayStr);
+
+const state = {
+  tab: 'today',            // 'today' | 'calendar' | 'lists' | 'settings'
+  todayGroupBy: 'slot',    // 'slot' | 'domain'
+  quickDomain: 'work',
+  calMode: 'month',        // 'month' | 'week'
+  calYear: todayDt.getFullYear(),
+  calMonth: todayDt.getMonth(),
+  selectedDate: todayStr,
+  listFilter: 'all',       // 'all' | 'work' | 'life' | 'inbox' | 'high' | 'done'
+  listSearch: '',
+  tasks: [],
+  memos: {},
+  deletedGoogleEvents: [],
+  settings: {
+    theme: 'auto',
+    googleClientId: '',
+    workCalendarId: 'primary',
+    lifeCalendarId: 'primary',
+    lastSyncAt: ''
+  },
+  // Runtime Google OAuth memory state (access token is kept in memory only for security)
+  googleToken: '',
+  googleTokenExpiresAt: 0,
+  googleCalendars: [],
+  isSyncing: false,
+  guideOpen: false,
+  confirmClearStep: false
+};
+
+// Form Modal state
+let formDomain = 'work';
+let formPrio = 'medium';
+
+function loadAll() {
+  try {
+    const rawTasks = localStorage.getItem(KEYS.TASKS);
+    state.tasks = rawTasks ? JSON.parse(rawTasks) : createStarterTasks();
+  } catch {
+    state.tasks = createStarterTasks();
+  }
+  try {
+    state.memos = JSON.parse(localStorage.getItem(KEYS.MEMOS) || '{}') || {};
+  } catch {
+    state.memos = {};
+  }
+  try {
+    state.deletedGoogleEvents = JSON.parse(localStorage.getItem(KEYS.DELETED_GCAL) || '[]') || [];
+  } catch {
+    state.deletedGoogleEvents = [];
+  }
+  try {
+    const savedSettings = JSON.parse(localStorage.getItem(KEYS.SETTINGS) || '{}');
+    state.settings = { ...state.settings, ...savedSettings };
+  } catch {}
+
+  applyTheme(state.settings.theme);
+}
+
+function saveAll() {
+  try {
+    localStorage.setItem(KEYS.TASKS, JSON.stringify(state.tasks));
+    localStorage.setItem(KEYS.MEMOS, JSON.stringify(state.memos));
+    localStorage.setItem(KEYS.DELETED_GCAL, JSON.stringify(state.deletedGoogleEvents));
+    localStorage.setItem(KEYS.SETTINGS, JSON.stringify(state.settings));
+  } catch {}
+}
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme || 'auto');
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.add('hidden'), 2400);
+}
+
+function sortTasks(list) {
+  const pRank = { high: 0, medium: 1, low: 2 };
+  const sRank = { morning: 0, afternoon: 1, evening: 2, allday: 3 };
+  return [...list].sort((a, b) => {
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    if ((pRank[a.priority] ?? 1) !== (pRank[b.priority] ?? 1)) {
+      return (pRank[a.priority] ?? 1) - (pRank[b.priority] ?? 1);
+    }
+    if ((sRank[a.slot] ?? 3) !== (sRank[b.slot] ?? 3)) {
+      return (sRank[a.slot] ?? 3) - (sRank[b.slot] ?? 3);
+    }
+    return (a.time || '99:99').localeCompare(b.time || '99:99');
+  });
+}
+
+function isStandalonePWA() {
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function hasValidGoogleToken() {
+  return Boolean(state.googleToken && Date.now() < state.googleTokenExpiresAt);
+}
+
+// =========================================================================
+// Rendering Helpers
+// =========================================================================
+
+function renderTopNav() {
+  const titles = {
+    today: '今日聚焦',
+    calendar: '双轨日历',
+    lists: '待办清单',
+    settings: '同步与设置'
+  };
+  document.getElementById('navTitle').textContent = titles[state.tab];
+
+  const todayTasks = state.tasks.filter((t) => t.date === todayStr);
+  const doneCount = todayTasks.filter((t) => t.done).length;
+  document.getElementById('navSub').textContent = `${formatDateCN(todayStr)} · 今日 ${doneCount}/${todayTasks.length}`;
+
+  const dot = document.getElementById('topSyncDot');
+  const txt = document.getElementById('topSyncText');
+  dot.className = 'sync-dot';
+
+  if (state.isSyncing) {
+    dot.classList.add('syncing');
+    txt.textContent = '同步中...';
+  } else if (hasValidGoogleToken()) {
+    dot.classList.add('connected');
+    txt.textContent = 'Google 已连';
+  } else if (state.settings.googleClientId) {
+    txt.textContent = '点击同步';
+  } else {
+    txt.textContent = '本地模式';
+  }
+
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.tab === state.tab);
+  });
+
+  // Hide top + button on Settings tab
+  const fabEl = document.getElementById('fabAdd');
+  if (fabEl) fabEl.classList.toggle('hidden', state.tab === 'settings');
+}
+
+function renderTaskItem(t, opts = {}) {
+  const isWork = t.domain === 'work';
+  const cls = isWork ? 'work' : 'life';
+  const showDate = opts.showDate && t.date;
+  const showSchedule = opts.showSchedule && !t.date && !t.done;
+
+  return `
+    <div class="task-item ${t.done ? 'done' : ''}">
+      <button type="button" class="check-btn ${cls} ${t.done ? 'checked' : ''}" data-toggle="${t.id}" aria-label="标记完成">
+        ${t.done ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' : ''}
+      </button>
+      <div class="task-body" data-edit="${t.id}">
+        <div class="task-title">
+          ${t.priority === 'high' && !t.done ? '<span class="star-badge">★</span>' : ''}${escapeHtml(t.title)}
+        </div>
+        <div class="task-meta">
+          <span class="tag-pill ${cls}">${escapeHtml(t.category || (isWork ? '工作' : '生活'))}</span>
+          ${t.time ? `<span class="tabular">${escapeHtml(t.time)}</span>` : ''}
+          ${opts.showSlot && t.slot ? `<span>${SLOTS[t.slot]?.icon || ''}</span>` : ''}
+          ${showDate ? `<span class="tabular">${t.date === todayStr ? '今天' : formatDateCN(t.date)}</span>` : ''}
+          ${t.googleEventId ? '<span class="tag-pill gcal">GCal</span>' : ''}
+          ${t.note ? `<span>· ${escapeHtml(t.note)}</span>` : ''}
+        </div>
+      </div>
+      ${showSchedule ? `<button type="button" class="schedule-mini-btn" data-to-today="${t.id}">排入今天</button>` : ''}
+    </div>
+  `;
+}
+
+// =========================================================================
+// View 1: Today Cockpit
+// =========================================================================
+
+function renderTodayView() {
+  const tasks = sortTasks(state.tasks.filter((t) => t.date === todayStr));
+  const total = tasks.length;
+  const done = tasks.filter((t) => t.done).length;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  const workN = tasks.filter((t) => t.domain === 'work').length;
+  const lifeN = tasks.filter((t) => t.domain === 'life').length;
+  const workRatio = total ? Math.round((workN / total) * 100) : 50;
+  const lifeRatio = total ? 100 - workRatio : 50;
+
+  const r = 28;
+  const circ = 2 * Math.PI * r;
+  const dashOffset = circ - (pct / 100) * circ;
+
+  const showInstallHint = !isStandalonePWA() && !localStorage.getItem(KEYS.INSTALL_DISMISSED);
+
+  let groupedHtml = '';
+  if (tasks.length === 0) {
+    groupedHtml = `<div class="card empty-state">今天还没有安排事项，点击下方输入框或右下角「+」开始规划工作与生活。</div>`;
+  } else if (state.todayGroupBy === 'slot') {
+    groupedHtml = ['morning', 'afternoon', 'evening', 'allday']
+      .map((slotKey) => {
+        const items = tasks.filter((t) => (t.slot || 'allday') === slotKey);
+        if (!items.length) return '';
+        return `
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <div class="section-head">
+              <span>${SLOTS[slotKey].icon} ${SLOTS[slotKey].label}</span>
+              <span class="tabular">${items.length}</span>
+            </div>
+            <div class="task-list">${items.map((t) => renderTaskItem(t)).join('')}</div>
+          </div>
+        `;
+      })
+      .join('');
+  } else {
+    groupedHtml = [
+      { key: 'work', label: '工作 · Work', dot: 'work' },
+      { key: 'life', label: '生活 · Life', dot: 'life' }
+    ]
+      .map((g) => {
+        const items = tasks.filter((t) => t.domain === g.key);
+        if (!items.length) return '';
+        return `
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <div class="section-head">
+              <span><span class="dot ${g.dot}"></span>${g.label}</span>
+              <span class="tabular">${items.length}</span>
+            </div>
+            <div class="task-list">${items.map((t) => renderTaskItem(t, { showSlot: true })).join('')}</div>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  const memo = state.memos[todayStr] || '';
+
+  return `
+    ${showInstallHint ? `
+      <div class="install-banner">
+        <div style="font-size:18px;line-height:1;">📱</div>
+        <div style="flex:1;">
+          <strong>安装到 iPhone 桌面像原生 App 一样使用</strong>
+          <p>在 Safari 中点底部「分享 ⬆️」→「添加到主屏幕」，即可全屏运行、离线可用且永不过期。</p>
+        </div>
+        <button type="button" id="btnDismissInstall" style="color:var(--text-3);font-size:16px;padding:2px 4px;">✕</button>
+      </div>
+    ` : ''}
+
+    <!-- Balance & Progress Hero Card -->
+    <section class="card hero-card">
+      <div class="hero-metrics">
+        <div class="hero-date">${formatDateCN(todayStr)}</div>
+        <div class="hero-headline">${lifeN === 0 && workN > 0 ? '别忘了给生活留一点白' : (pct === 100 && total > 0 ? '今日目标已全部完成' : '工作推进，生活不缺席')}</div>
+        <div class="balance-bar">
+          <div class="balance-bar-work" style="width:${workRatio}%"></div>
+          <div class="balance-bar-life" style="width:${lifeRatio}%"></div>
+        </div>
+        <div class="balance-legend tabular">
+          <span><span class="dot work"></span>工作 ${workN}</span>
+          <span><span class="dot life"></span>生活 ${lifeN}</span>
+        </div>
+      </div>
+      <div class="ring-wrap">
+        <svg width="68" height="68" viewBox="0 0 68 68" style="transform:rotate(-90deg);">
+          <circle cx="34" cy="34" r="${r}" fill="none" stroke="var(--surface-2)" stroke-width="6"></circle>
+          <circle cx="34" cy="34" r="${r}" fill="none" stroke="var(--work)" stroke-width="6"
+            stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${dashOffset}"
+            style="transition:stroke-dashoffset 320ms ease;"></circle>
+        </svg>
+        <div class="ring-center tabular">
+          <span>${pct}%</span>
+          <small>${done}/${total}</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Inline Add -->
+    <section class="card quick-add">
+      <form id="todayQuickForm" class="quick-add-row">
+        <input id="todayQuickInput" class="input-pill" type="text" placeholder="快速记一件今日事项..." />
+        <button class="btn-primary" type="submit">添加</button>
+      </form>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div class="chip-row">
+          <button type="button" id="qDomWork" class="chip ${state.quickDomain === 'work' ? 'active-work' : ''}"><span class="dot work"></span>工作</button>
+          <button type="button" id="qDomLife" class="chip ${state.quickDomain === 'life' ? 'active-life' : ''}"><span class="dot life"></span>生活</button>
+        </div>
+        <div class="segmented" style="width:132px;">
+          <button type="button" data-tgroup="slot" class="${state.todayGroupBy === 'slot' ? 'active' : ''}">时段</button>
+          <button type="button" data-tgroup="domain" class="${state.todayGroupBy === 'domain' ? 'active' : ''}">双轨</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Today's Task Sections -->
+    ${groupedHtml}
+
+    <!-- Daily Memo -->
+    <section class="card">
+      <div class="section-head" style="padding:0 0 6px;">
+        <span>今日随记 / 下班边界提醒</span>
+        <span style="font-weight:400;font-size:11.5px;">自动保存</span>
+      </div>
+      <textarea id="todayMemo" class="memo-textarea" placeholder="记录今天的小确幸、复盘要点，或明天第一件要做的事...">${escapeHtml(memo)}</textarea>
+    </section>
+  `;
+}
+
+// =========================================================================
+// View 2: Calendar (Apple Calendar Month / Week + Day Agenda Below)
+// =========================================================================
+
+function renderCalendarView() {
+  const byDate = {};
+  for (const t of state.tasks) {
+    if (!t.date) continue;
+    if (!byDate[t.date]) byDate[t.date] = [];
+    byDate[t.date].push(t);
+  }
+
+  let calendarCardHtml = '';
+
+  if (state.calMode === 'month') {
+    const first = new Date(state.calYear, state.calMonth, 1);
+    const offset = (first.getDay() + 6) % 7;
+    const daysInMonth = new Date(state.calYear, state.calMonth + 1, 0).getDate();
+    const cells = Math.ceil((offset + daysInMonth) / 7) * 7;
+
+    let gridHtml = '';
+    for (let i = 0; i < cells; i++) {
+      const dt = new Date(state.calYear, state.calMonth, 1 - offset + i);
+      const dStr = formatDate(dt);
+      const inMonth = dt.getMonth() === state.calMonth;
+      const isToday = dStr === todayStr;
+      const isSelected = dStr === state.selectedDate;
+      const items = byDate[dStr] || [];
+      const hasWork = items.some((x) => x.domain === 'work');
+      const hasLife = items.some((x) => x.domain === 'life');
+
+      gridHtml += `
+        <button type="button" data-pick-day="${dStr}" class="cal-day ${inMonth ? '' : 'other-month'} ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''}">
+          <span class="cal-day-num tabular">${dt.getDate()}</span>
+          <span class="cal-dots">
+            ${hasWork ? '<span class="cal-dot work"></span>' : ''}
+            ${hasLife ? '<span class="cal-dot life"></span>' : ''}
+          </span>
+        </button>
+      `;
+    }
+
+    calendarCardHtml = `
+      <section class="card">
+        <div class="cal-header">
+          <div class="cal-month-title tabular">${state.calYear}年 ${state.calMonth + 1}月</div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" id="btnPrevMonth" class="icon-btn" aria-label="上月">‹</button>
+            <button type="button" id="btnCalToday" class="chip" style="height:30px;">今天</button>
+            <button type="button" id="btnNextMonth" class="icon-btn" aria-label="下月">›</button>
+          </div>
+        </div>
+        <div class="cal-weekdays">${WEEKDAYS.map((w) => `<span>周${w}</span>`).join('')}</div>
+        <div class="cal-grid">${gridHtml}</div>
+      </section>
+    `;
+  } else {
+    const monStr = getMondayStr(state.selectedDate);
+    const weekDays = Array.from({ length: 7 }, (_, i) => addDays(monStr, i));
+    const monDt = parseDate(monStr);
+    const sunDt = parseDate(weekDays[6]);
+
+    calendarCardHtml = `
+      <section class="card">
+        <div class="cal-header">
+          <div class="cal-month-title tabular">${monDt.getMonth() + 1}/${monDt.getDate()} — ${sunDt.getMonth() + 1}/${sunDt.getDate()}</div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" id="btnPrevWeek" class="icon-btn" aria-label="上周">‹</button>
+            <button type="button" id="btnCalToday" class="chip" style="height:30px;">本周</button>
+            <button type="button" id="btnNextWeek" class="icon-btn" aria-label="下周">›</button>
+          </div>
+        </div>
+        <div class="week-strip">
+          ${weekDays.map((dStr, idx) => {
+            const dt = parseDate(dStr);
+            const items = byDate[dStr] || [];
+            const hasWork = items.some((x) => x.domain === 'work');
+            const hasLife = items.some((x) => x.domain === 'life');
+            const selected = dStr === state.selectedDate;
+            return `
+              <button type="button" data-pick-day="${dStr}" class="week-day-pill ${selected ? 'selected' : ''}">
+                <span>周${WEEKDAYS[idx]}</span>
+                <span class="num tabular">${dt.getDate()}</span>
+                <span class="cal-dots">
+                  ${hasWork ? `<span class="cal-dot work" style="${selected ? 'background:#FFF;' : ''}"></span>` : ''}
+                  ${hasLife ? `<span class="cal-dot life" style="${selected ? 'background:#D1FAE5;' : ''}"></span>` : ''}
+                </span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </section>
+    `;
+  }
+
+  const dayItems = sortTasks(byDate[state.selectedDate] || []);
+
+  return `
+    <div class="segmented">
+      <button type="button" data-calmode="month" class="${state.calMode === 'month' ? 'active' : ''}">月历视图</button>
+      <button type="button" data-calmode="week" class="${state.calMode === 'week' ? 'active' : ''}">周视图</button>
+    </div>
+
+    ${calendarCardHtml}
+
+    <div class="section-head">
+      <span>${formatDateCN(state.selectedDate)}${state.selectedDate === todayStr ? ' · 今天' : ''}</span>
+      <button type="button" id="btnAddOnSelectedDay" style="color:var(--work);font-weight:600;">+ 添加到当天</button>
+    </div>
+
+    ${dayItems.length
+      ? `<div class="task-list">${dayItems.map((t) => renderTaskItem(t, { showSlot: true })).join('')}</div>`
+      : `<div class="card empty-state">这一天暂时留白，点击右上角「+ 添加到当天」安排工作或生活。</div>`
+    }
+  `;
+}
+
+// =========================================================================
+// View 3: Dual-Track To-Do Lists
+// =========================================================================
+
+function renderListsView() {
+  const q = state.listSearch.trim().toLowerCase();
+  const base = state.tasks.filter((t) => {
+    if (!q) return true;
+    return `${t.title} ${t.category || ''} ${t.note || ''}`.toLowerCase().includes(q);
+  });
+
+  const filters = [
+    { id: 'all', label: '待办', count: base.filter((t) => !t.done).length },
+    { id: 'work', label: '工作', count: base.filter((t) => !t.done && t.domain === 'work').length },
+    { id: 'life', label: '生活', count: base.filter((t) => !t.done && t.domain === 'life').length },
+    { id: 'inbox', label: '未排期', count: base.filter((t) => !t.done && !t.date).length },
+    { id: 'high', label: '核心 ★', count: base.filter((t) => !t.done && t.priority === 'high').length },
+    { id: 'done', label: '已完成', count: base.filter((t) => t.done).length }
+  ];
+
+  let scoped = base;
+  if (state.listFilter === 'all') scoped = base.filter((t) => !t.done);
+  else if (state.listFilter === 'work') scoped = base.filter((t) => !t.done && t.domain === 'work');
+  else if (state.listFilter === 'life') scoped = base.filter((t) => !t.done && t.domain === 'life');
+  else if (state.listFilter === 'inbox') scoped = base.filter((t) => !t.done && !t.date);
+  else if (state.listFilter === 'high') scoped = base.filter((t) => !t.done && t.priority === 'high');
+  else if (state.listFilter === 'done') scoped = base.filter((t) => t.done);
+
+  const workList = sortTasks(scoped.filter((t) => t.domain === 'work'));
+  const lifeList = sortTasks(scoped.filter((t) => t.domain === 'life'));
+
+  return `
+    <input id="listSearchInput" class="input-pill" style="background:var(--surface);width:100%;" type="search" value="${escapeHtml(state.listSearch)}" placeholder="搜索待办、标签或备注..." />
+
+    <div class="chip-row">
+      ${filters.map((f) => {
+        let activeCls = '';
+        if (state.listFilter === f.id) {
+          activeCls = f.id === 'work' ? 'active-work' : (f.id === 'life' ? 'active-life' : 'active-dark');
+        }
+        return `<button type="button" data-lfilter="${f.id}" class="chip ${activeCls}">${f.label} <span class="tabular" style="opacity:.75;">${f.count}</span></button>`;
+      }).join('')}
+    </div>
+
+    ${state.listFilter !== 'life' ? `
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div class="section-head">
+          <span><span class="dot work"></span>工作清单 · Work</span>
+          <span class="tabular">${workList.length}</span>
+        </div>
+        ${workList.length
+          ? `<div class="task-list">${workList.map((t) => renderTaskItem(t, { showDate: true, showSchedule: true })).join('')}</div>`
+          : `<div class="card empty-state">当前筛选下暂无工作待办</div>`
+        }
+      </div>
+    ` : ''}
+
+    ${state.listFilter !== 'work' ? `
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div class="section-head">
+          <span><span class="dot life"></span>生活清单 · Life</span>
+          <span class="tabular">${lifeList.length}</span>
+        </div>
+        ${lifeList.length
+          ? `<div class="task-list">${lifeList.map((t) => renderTaskItem(t, { showDate: true, showSchedule: true })).join('')}</div>`
+          : `<div class="card empty-state">当前筛选下暂无生活待办</div>`
+        }
+      </div>
+    ` : ''}
+  `;
+}
+
+// =========================================================================
+// View 4: Sync & Settings (Google Calendar + .ics + Theme + Backup)
+// =========================================================================
+
+function renderSettingsView() {
+  const connected = hasValidGoogleToken();
+  const originUrl = window.location.origin;
+  const calOptions = state.googleCalendars.length
+    ? state.googleCalendars
+    : [{ id: 'primary', summary: '主日历（Primary）' }];
+
+  return `
+    <!-- Google Calendar Bidirectional Sync -->
+    <div class="section-head"><span>Google Calendar 双向同步</span></div>
+    <section class="settings-group">
+      <div class="field-stack">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span class="field-label">Google OAuth Client ID（免费个人配置）</span>
+          <button type="button" id="btnToggleGuide" style="font-size:12px;color:var(--work);font-weight:600;">
+            ${state.guideOpen ? '收起教程' : '如何获取？'}
+          </button>
+        </div>
+        <input id="inputGoogleClientId" class="field-input" type="text"
+          value="${escapeHtml(state.settings.googleClientId)}"
+          placeholder="xxxx.apps.googleusercontent.com" />
+
+        ${state.guideOpen ? `
+          <div class="guide-box">
+            <strong>5 分钟免费配置步骤（只需一次）：</strong>
+            <ol>
+              <li>打开 <code>console.cloud.google.com</code>，新建一个免费项目（如 MyCalendar）。</li>
+              <li>在「API 和服务 → 库」中搜索并启用 <strong>Google Calendar API</strong>。</li>
+              <li>在「OAuth 同意屏幕」选外部（External），把你自己的 Gmail 加入「测试用户」。</li>
+              <li>在「凭据 → 创建凭据 → OAuth 客户端 ID」选择 <strong>Web 应用</strong>。</li>
+              <li>在「已获授权的 JavaScript 来源」填入当前网址：<code>${escapeHtml(originUrl)}</code>。</li>
+              <li>复制生成的 <strong>客户端 ID</strong> 粘贴到上方即可直连双向同步。</li>
+            </ol>
+          </div>
+        ` : ''}
+
+        <div style="display:flex;gap:8px;margin-top:4px;">
+          <button type="button" id="btnGoogleConnect" class="btn-primary" style="flex:1;">
+            ${connected ? '重新授权 Google' : '连接 Google 账号'}
+          </button>
+          <button type="button" id="btnGoogleSyncNow" class="btn-secondary" style="flex:1;" ${state.isSyncing ? 'disabled' : ''}>
+            ${state.isSyncing ? '正在同步...' : '立即双向同步'}
+          </button>
+        </div>
+
+        <div style="font-size:12px;color:var(--text-2);margin-top:2px;">
+          状态：${connected ? '<span style="color:var(--life);font-weight:600;">已连接 Google Calendar</span>' : '未连接'}
+          ${state.settings.lastSyncAt ? ` · 上次同步 ${escapeHtml(state.settings.lastSyncAt)}` : ''}
+        </div>
+      </div>
+
+      <div class="field-stack" style="border-top:0.5px solid var(--separator);">
+        <span class="field-label">双轨日历映射（可选：把工作和生活分到不同谷歌日历）</span>
+        <div class="form-row-2">
+          <div>
+            <div style="font-size:12px;color:var(--work);margin-bottom:4px;font-weight:600;">● 工作日历</div>
+            <select id="selectWorkCal" class="field-select">
+              ${calOptions.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === state.settings.workCalendarId ? 'selected' : ''}>${escapeHtml(c.summary)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <div style="font-size:12px;color:var(--life);margin-bottom:4px;font-weight:600;">● 生活日历</div>
+            <select id="selectLifeCal" class="field-select">
+              ${calOptions.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === state.settings.lifeCalendarId ? 'selected' : ''}>${escapeHtml(c.summary)}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div style="font-size:11.5px;color:var(--text-3);">若两者都选「主日历」，同步时会自动加上 [工作] / [生活] 前缀区分；未排期灵感箱任务保留在本地不打扰日历。</div>
+      </div>
+    </section>
+
+    <!-- .ics Import / Export -->
+    <div class="section-head"><span>.ics 日历文件互通（零配置可用）</span></div>
+    <section class="settings-group">
+      <button type="button" id="btnExportIcs" class="settings-row settings-row-clickable">
+        <div>
+          <div class="settings-label">导出 .ics 日历文件</div>
+          <div class="settings-desc">可直接导入苹果日历或 Google Calendar</div>
+        </div>
+        <span style="color:var(--work);font-weight:600;">导出</span>
+      </button>
+      <button type="button" id="btnImportIcs" class="settings-row settings-row-clickable">
+        <div>
+          <div class="settings-label">导入 .ics 日历文件</div>
+          <div class="settings-desc">把 Google Calendar / Apple 日历导出的日程合并进来</div>
+        </div>
+        <span style="color:var(--work);font-weight:600;">导入</span>
+      </button>
+    </section>
+
+    <!-- Appearance & Local Backup -->
+    <div class="section-head"><span>外观与数据管理</span></div>
+    <section class="settings-group">
+      <div class="settings-row">
+        <div>
+          <div class="settings-label">外观主题</div>
+          <div class="settings-desc">适配 iPhone 浅色与深色模式</div>
+        </div>
+        <div class="segmented" style="width:168px;">
+          <button type="button" data-set-theme="auto" class="${state.settings.theme === 'auto' ? 'active' : ''}">自动</button>
+          <button type="button" data-set-theme="light" class="${state.settings.theme === 'light' ? 'active' : ''}">浅色</button>
+          <button type="button" data-set-theme="dark" class="${state.settings.theme === 'dark' ? 'active' : ''}">深色</button>
+        </div>
+      </div>
+
+      <button type="button" id="btnExportJson" class="settings-row settings-row-clickable">
+        <div>
+          <div class="settings-label">备份全部数据 (.json)</div>
+          <div class="settings-desc">含待办、标签与每日随记</div>
+        </div>
+        <span style="color:var(--text-3);">›</span>
+      </button>
+
+      <button type="button" id="btnImportJson" class="settings-row settings-row-clickable">
+        <div>
+          <div class="settings-label">从备份恢复 (.json)</div>
+          <div class="settings-desc">跨设备迁移数据时使用</div>
+        </div>
+        <span style="color:var(--text-3);">›</span>
+      </button>
+
+      <button type="button" id="btnResetDemo" class="settings-row settings-row-clickable">
+        <div>
+          <div class="settings-label">恢复内置示例日程</div>
+          <div class="settings-desc">体验工作/生活双轨示例</div>
+        </div>
+        <span style="color:var(--text-3);">↺</span>
+      </button>
+
+      <button type="button" id="btnClearData" class="settings-row settings-row-clickable">
+        <div>
+          <div class="settings-label" style="color:var(--danger);">${state.confirmClearStep ? '再次点击确认清空所有本地数据' : '清空所有本地数据'}</div>
+          <div class="settings-desc">${state.confirmClearStep ? '此操作不可撤销，请确保已备份' : '清空示例，从一张空白日历开始'}</div>
+        </div>
+        <span style="color:var(--danger);font-weight:600;">${state.confirmClearStep ? '确认' : '清空'}</span>
+      </button>
+    </section>
+  `;
+}
+
+// =========================================================================
+// Main Render & Event Binding
+// =========================================================================
+
+function render() {
+  renderTopNav();
+  const main = document.getElementById('mainView');
+  if (state.tab === 'today') main.innerHTML = renderTodayView();
+  else if (state.tab === 'calendar') main.innerHTML = renderCalendarView();
+  else if (state.tab === 'lists') main.innerHTML = renderListsView();
+  else main.innerHTML = renderSettingsView();
+
+  bindDynamicEvents();
+}
+
+function downloadFile(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+async function handleGoogleConnect(andSync = false) {
+  const clientId = state.settings.googleClientId.trim();
+  if (!clientId) {
+    state.tab = 'settings';
+    state.guideOpen = true;
+    render();
+    showToast('请先填写 Google OAuth Client ID');
+    return;
+  }
+  if (!isGsiLoaded()) {
+    showToast('无法加载 Google 登录组件，请检查网络');
+    return;
+  }
+
+  try {
+    const auth = await requestGoogleAccessToken(clientId, 'consent');
+    state.googleToken = auth.accessToken;
+    state.googleTokenExpiresAt = auth.expiresAt;
+    showToast('Google 账号已连接，正在获取日历列表...');
+
+    try {
+      state.googleCalendars = await fetchGoogleCalendars(state.googleToken);
+    } catch (_) {}
+
+    render();
+    if (andSync) {
+      await handleGoogleSyncNow();
+    }
+  } catch (err) {
+    showToast(err.message || 'Google 连接失败');
+  }
+}
+
+async function handleGoogleSyncNow() {
+  if (state.isSyncing) return;
+  if (!hasValidGoogleToken()) {
+    await handleGoogleConnect(true);
+    return;
+  }
+
+  state.isSyncing = true;
+  renderTopNav();
+  try {
+    const res = await syncWithGoogleCalendar({
+      token: state.googleToken,
+      tasks: state.tasks,
+      deletedGoogleEvents: state.deletedGoogleEvents,
+      workCalId: state.settings.workCalendarId || 'primary',
+      lifeCalId: state.settings.lifeCalendarId || 'primary',
+      uidFn: uid
+    });
+
+    state.tasks = res.tasks;
+    state.deletedGoogleEvents = res.deletedGoogleEvents;
+    const now = new Date();
+    state.settings.lastSyncAt = `${pad2(now.getMonth() + 1)}/${pad2(now.getDate())} ${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+    saveAll();
+
+    const s = res.stats;
+    showToast(`同步完成：拉取 ${s.pulledNew + s.pulledUpdated} 条，推送 ${s.pushedCreated + s.pushedUpdated} 条`);
+  } catch (err) {
+    if (err.status === 401) {
+      state.googleToken = '';
+      showToast('授权已过期，请重新连接 Google');
+    } else {
+      showToast(`同步失败：${err.message || '请稍后重试'}`);
+    }
+  } finally {
+    state.isSyncing = false;
+    render();
+  }
+}
+
+function bindDynamicEvents() {
+  // Dismiss install banner
+  const btnDismiss = document.getElementById('btnDismissInstall');
+  if (btnDismiss) {
+    btnDismiss.onclick = () => {
+      localStorage.setItem(KEYS.INSTALL_DISMISSED, '1');
+      render();
+    };
+  }
+
+  // Today Quick Add
+  const qDomWork = document.getElementById('qDomWork');
+  const qDomLife = document.getElementById('qDomLife');
+  if (qDomWork) qDomWork.onclick = () => { state.quickDomain = 'work'; render(); };
+  if (qDomLife) qDomLife.onclick = () => { state.quickDomain = 'life'; render(); };
+
+  document.querySelectorAll('[data-tgroup]').forEach((btn) => {
+    btn.onclick = () => { state.todayGroupBy = btn.dataset.tgroup; render(); };
+  });
+
+  const todayQuickForm = document.getElementById('todayQuickForm');
+  if (todayQuickForm) {
+    todayQuickForm.onsubmit = (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('todayQuickInput');
+      const title = inp.value.trim();
+      if (!title) return;
+      state.tasks.push({
+        id: uid(),
+        title,
+        domain: state.quickDomain,
+        category: state.quickDomain === 'work' ? '深度研究' : '陪伴与生活',
+        date: todayStr,
+        slot: state.quickDomain === 'life' ? 'evening' : 'afternoon',
+        time: '',
+        priority: 'medium',
+        done: false,
+        note: '',
+        updatedAt: Date.now()
+      });
+      saveAll();
+      render();
+      showToast('已添加到今日');
+    };
+  }
+
+  const todayMemo = document.getElementById('todayMemo');
+  if (todayMemo) {
+    todayMemo.oninput = (e) => {
+      state.memos[todayStr] = e.target.value;
+      saveAll();
+    };
+  }
+
+  // Calendar controls
+  document.querySelectorAll('[data-calmode]').forEach((btn) => {
+    btn.onclick = () => { state.calMode = btn.dataset.calmode; render(); };
+  });
+
+  document.querySelectorAll('[data-pick-day]').forEach((btn) => {
+    btn.onclick = () => {
+      const dStr = btn.dataset.pickDay;
+      const dt = parseDate(dStr);
+      state.selectedDate = dStr;
+      state.calYear = dt.getFullYear();
+      state.calMonth = dt.getMonth();
+      render();
+    };
+  });
+
+  const btnPrevMonth = document.getElementById('btnPrevMonth');
+  if (btnPrevMonth) {
+    btnPrevMonth.onclick = () => {
+      if (state.calMonth === 0) { state.calYear--; state.calMonth = 11; }
+      else state.calMonth--;
+      render();
+    };
+  }
+  const btnNextMonth = document.getElementById('btnNextMonth');
+  if (btnNextMonth) {
+    btnNextMonth.onclick = () => {
+      if (state.calMonth === 11) { state.calYear++; state.calMonth = 0; }
+      else state.calMonth++;
+      render();
+    };
+  }
+  const btnPrevWeek = document.getElementById('btnPrevWeek');
+  if (btnPrevWeek) {
+    btnPrevWeek.onclick = () => {
+      state.selectedDate = addDays(state.selectedDate, -7);
+      const dt = parseDate(state.selectedDate);
+      state.calYear = dt.getFullYear();
+      state.calMonth = dt.getMonth();
+      render();
+    };
+  }
+  const btnNextWeek = document.getElementById('btnNextWeek');
+  if (btnNextWeek) {
+    btnNextWeek.onclick = () => {
+      state.selectedDate = addDays(state.selectedDate, 7);
+      const dt = parseDate(state.selectedDate);
+      state.calYear = dt.getFullYear();
+      state.calMonth = dt.getMonth();
+      render();
+    };
+  }
+  const btnCalToday = document.getElementById('btnCalToday');
+  if (btnCalToday) {
+    btnCalToday.onclick = () => {
+      state.selectedDate = todayStr;
+      state.calYear = todayDt.getFullYear();
+      state.calMonth = todayDt.getMonth();
+      render();
+    };
+  }
+  const btnAddOnSelectedDay = document.getElementById('btnAddOnSelectedDay');
+  if (btnAddOnSelectedDay) {
+    btnAddOnSelectedDay.onclick = () => openSheet(null, { date: state.selectedDate });
+  }
+
+  // Lists view controls
+  const listSearchInput = document.getElementById('listSearchInput');
+  if (listSearchInput) {
+    listSearchInput.oninput = (e) => {
+      const pos = e.target.selectionStart;
+      state.listSearch = e.target.value;
+      render();
+      const restored = document.getElementById('listSearchInput');
+      if (restored) {
+        restored.focus();
+        restored.setSelectionRange(pos, pos);
+      }
+    };
+  }
+
+  document.querySelectorAll('[data-lfilter]').forEach((btn) => {
+    btn.onclick = () => { state.listFilter = btn.dataset.lfilter; render(); };
+  });
+
+  // Task interactions
+  document.querySelectorAll('[data-toggle]').forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const t = state.tasks.find((x) => x.id === btn.dataset.toggle);
+      if (t) {
+        t.done = !t.done;
+        t.updatedAt = Date.now();
+        saveAll();
+        render();
+      }
+    };
+  });
+
+  document.querySelectorAll('[data-edit]').forEach((el) => {
+    el.onclick = () => {
+      const t = state.tasks.find((x) => x.id === el.dataset.edit);
+      if (t) openSheet(t);
+    };
+  });
+
+  document.querySelectorAll('[data-to-today]').forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const t = state.tasks.find((x) => x.id === btn.dataset.toToday);
+      if (t) {
+        t.date = todayStr;
+        t.updatedAt = Date.now();
+        saveAll();
+        render();
+        showToast('已排入今天');
+      }
+    };
+  });
+
+  // Settings View Events
+  const inputClientId = document.getElementById('inputGoogleClientId');
+  if (inputClientId) {
+    inputClientId.onchange = (e) => {
+      state.settings.googleClientId = e.target.value.trim();
+      saveAll();
+      renderTopNav();
+    };
+  }
+
+  const btnToggleGuide = document.getElementById('btnToggleGuide');
+  if (btnToggleGuide) {
+    btnToggleGuide.onclick = () => { state.guideOpen = !state.guideOpen; render(); };
+  }
+
+  const btnGoogleConnect = document.getElementById('btnGoogleConnect');
+  if (btnGoogleConnect) {
+    btnGoogleConnect.onclick = () => handleGoogleConnect(false);
+  }
+
+  const btnGoogleSyncNow = document.getElementById('btnGoogleSyncNow');
+  if (btnGoogleSyncNow) {
+    btnGoogleSyncNow.onclick = () => handleGoogleSyncNow();
+  }
+
+  const selectWorkCal = document.getElementById('selectWorkCal');
+  if (selectWorkCal) {
+    selectWorkCal.onchange = (e) => { state.settings.workCalendarId = e.target.value; saveAll(); };
+  }
+  const selectLifeCal = document.getElementById('selectLifeCal');
+  if (selectLifeCal) {
+    selectLifeCal.onchange = (e) => { state.settings.lifeCalendarId = e.target.value; saveAll(); };
+  }
+
+  const btnExportIcs = document.getElementById('btnExportIcs');
+  if (btnExportIcs) {
+    btnExportIcs.onclick = () => {
+      const ics = exportTasksToICS(state.tasks);
+      downloadFile(`worklife_calendar_${todayStr}.ics`, ics, 'text/calendar;charset=utf-8');
+      showToast('已导出 .ics 日历文件');
+    };
+  }
+
+  const btnImportIcs = document.getElementById('btnImportIcs');
+  if (btnImportIcs) {
+    btnImportIcs.onclick = () => document.getElementById('fileImportIcs').click();
+  }
+
+  document.querySelectorAll('[data-set-theme]').forEach((btn) => {
+    btn.onclick = () => {
+      state.settings.theme = btn.dataset.setTheme;
+      applyTheme(state.settings.theme);
+      saveAll();
+      render();
+    };
+  });
+
+  const btnExportJson = document.getElementById('btnExportJson');
+  if (btnExportJson) {
+    btnExportJson.onclick = () => {
+      const payload = JSON.stringify({
+        tasks: state.tasks,
+        memos: state.memos,
+        exportedAt: new Date().toISOString()
+      }, null, 2);
+      downloadFile(`worklife_backup_${todayStr}.json`, payload, 'application/json;charset=utf-8');
+      showToast('已导出 JSON 备份');
+    };
+  }
+
+  const btnImportJson = document.getElementById('btnImportJson');
+  if (btnImportJson) {
+    btnImportJson.onclick = () => document.getElementById('fileImportJson').click();
+  }
+
+  const btnResetDemo = document.getElementById('btnResetDemo');
+  if (btnResetDemo) {
+    btnResetDemo.onclick = () => {
+      state.tasks = createStarterTasks();
+      state.confirmClearStep = false;
+      saveAll();
+      render();
+      showToast('已恢复示例日程');
+    };
+  }
+
+  const btnClearData = document.getElementById('btnClearData');
+  if (btnClearData) {
+    btnClearData.onclick = () => {
+      if (!state.confirmClearStep) {
+        state.confirmClearStep = true;
+        render();
+        return;
+      }
+      state.tasks = [];
+      state.memos = {};
+      state.deletedGoogleEvents = [];
+      state.confirmClearStep = false;
+      saveAll();
+      render();
+      showToast('已清空全部本地数据');
+    };
+  }
+}
+
+// =========================================================================
+// Bottom Sheet (Create / Edit Task)
+// =========================================================================
+
+function renderSheetCategories() {
+  const list = formDomain === 'work' ? WORK_CATS : LIFE_CATS;
+  const val = document.getElementById('fCategory').value;
+  const box = document.getElementById('fCategoryChips');
+  box.innerHTML = list
+    .map((cat) => {
+      const active = val === cat ? (formDomain === 'work' ? 'active-work' : 'active-life') : '';
+      return `<button type="button" class="chip ${active}" data-fcat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`;
+    })
+    .join('');
+  box.querySelectorAll('[data-fcat]').forEach((btn) => {
+    btn.onclick = () => {
+      document.getElementById('fCategory').value = btn.dataset.fcat;
+      renderSheetCategories();
+    };
+  });
+}
+
+function syncSheetUI() {
+  document.querySelectorAll('[data-form-domain]').forEach((btn) => {
+    btn.className = 'domain-opt';
+    if (btn.dataset.formDomain === formDomain) {
+      btn.classList.add(formDomain === 'work' ? 'active-work' : 'active-life');
+    }
+  });
+  document.querySelectorAll('[data-form-prio]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.formPrio === formPrio);
+  });
+  renderSheetCategories();
+}
+
+function openSheet(task = null, defaults = {}) {
+  const sheet = document.getElementById('taskSheet');
+  const delBtn = document.getElementById('btnDeleteTask');
+
+  if (task) {
+    document.getElementById('sheetTitle').textContent = '编辑事项';
+    document.getElementById('editId').value = task.id;
+    document.getElementById('fTitle').value = task.title || '';
+    document.getElementById('fCategory').value = task.category || '';
+    document.getElementById('fDate').value = task.date || '';
+    document.getElementById('fTime').value = task.time || '';
+    document.getElementById('fSlot').value = task.slot || 'allday';
+    document.getElementById('fNote').value = task.note || '';
+    formDomain = task.domain || 'work';
+    formPrio = task.priority || 'medium';
+    delBtn.classList.remove('hidden');
+  } else {
+    document.getElementById('sheetTitle').textContent = '新建事项';
+    document.getElementById('editId').value = '';
+    document.getElementById('fTitle').value = '';
+    formDomain = defaults.domain || (state.listFilter === 'life' ? 'life' : 'work');
+    formPrio = 'medium';
+    document.getElementById('fCategory').value = formDomain === 'work' ? WORK_CATS[0] : LIFE_CATS[0];
+    const defaultDate = defaults.date !== undefined
+      ? defaults.date
+      : (state.tab === 'calendar' ? state.selectedDate : (state.tab === 'lists' && state.listFilter === 'inbox' ? '' : todayStr));
+    document.getElementById('fDate').value = defaultDate;
+    document.getElementById('fTime').value = '';
+    document.getElementById('fSlot').value = formDomain === 'life' ? 'evening' : 'morning';
+    document.getElementById('fNote').value = '';
+    delBtn.classList.add('hidden');
+  }
+
+  syncSheetUI();
+  sheet.classList.remove('hidden');
+  setTimeout(() => document.getElementById('fTitle').focus(), 60);
+}
+
+function closeSheet() {
+  document.getElementById('taskSheet').classList.add('hidden');
+}
+
+function initStaticBindings() {
+  // Bottom Native Tab Bar
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.onclick = () => {
+      state.tab = btn.dataset.tab;
+      state.confirmClearStep = false;
+      render();
+    };
+  });
+
+  // Top sync pill
+  document.getElementById('btnTopSync').onclick = () => {
+    if (hasValidGoogleToken()) {
+      handleGoogleSyncNow();
+    } else {
+      state.tab = 'settings';
+      render();
+    }
+  };
+
+  // FAB
+  document.getElementById('fabAdd').onclick = () => openSheet(null);
+
+  // Sheet controls
+  document.getElementById('btnCloseSheet').onclick = closeSheet;
+  document.getElementById('btnCancelSheet').onclick = closeSheet;
+  document.getElementById('taskSheet').onclick = (e) => {
+    if (e.target.id === 'taskSheet') closeSheet();
+  };
+
+  document.querySelectorAll('[data-form-domain]').forEach((btn) => {
+    btn.onclick = () => {
+      formDomain = btn.dataset.formDomain;
+      const curCat = document.getElementById('fCategory').value;
+      const other = formDomain === 'work' ? LIFE_CATS : WORK_CATS;
+      if (!curCat || other.includes(curCat)) {
+        document.getElementById('fCategory').value = formDomain === 'work' ? WORK_CATS[0] : LIFE_CATS[0];
+      }
+      syncSheetUI();
+    };
+  });
+
+  document.querySelectorAll('[data-form-prio]').forEach((btn) => {
+    btn.onclick = () => { formPrio = btn.dataset.formPrio; syncSheetUI(); };
+  });
+
+  document.querySelectorAll('[data-qdate]').forEach((btn) => {
+    btn.onclick = () => {
+      const mode = btn.dataset.qdate;
+      const inp = document.getElementById('fDate');
+      if (mode === 'today') inp.value = todayStr;
+      else if (mode === 'tomorrow') inp.value = addDays(todayStr, 1);
+      else inp.value = '';
+    };
+  });
+
+  document.getElementById('fTime').onchange = (e) => {
+    if (e.target.value) {
+      document.getElementById('fSlot').value = inferSlotFromTime(e.target.value);
+    }
+  };
+
+  document.getElementById('taskForm').onsubmit = (e) => {
+    e.preventDefault();
+    const id = document.getElementById('editId').value;
+    const title = document.getElementById('fTitle').value.trim();
+    if (!title) return;
+
+    const payload = {
+      title,
+      domain: formDomain,
+      category: document.getElementById('fCategory').value.trim() || (formDomain === 'work' ? '工作' : '生活'),
+      date: document.getElementById('fDate').value,
+      time: document.getElementById('fTime').value,
+      slot: document.getElementById('fSlot').value,
+      priority: formPrio,
+      note: document.getElementById('fNote').value.trim(),
+      updatedAt: Date.now()
+    };
+
+    if (id) {
+      const idx = state.tasks.findIndex((t) => t.id === id);
+      if (idx > -1) state.tasks[idx] = { ...state.tasks[idx], ...payload };
+      showToast('事项已更新');
+    } else {
+      state.tasks.push({ id: uid(), done: false, ...payload });
+      showToast('已新建事项');
+    }
+
+    if (payload.date) {
+      state.selectedDate = payload.date;
+      const dt = parseDate(payload.date);
+      state.calYear = dt.getFullYear();
+      state.calMonth = dt.getMonth();
+    }
+
+    saveAll();
+    closeSheet();
+    render();
+  };
+
+  document.getElementById('btnDeleteTask').onclick = () => {
+    const id = document.getElementById('editId').value;
+    const target = state.tasks.find((t) => t.id === id);
+    if (target && target.googleEventId) {
+      state.deletedGoogleEvents.push({
+        eventId: target.googleEventId,
+        calendarId: target.googleCalendarId || 'primary'
+      });
+    }
+    state.tasks = state.tasks.filter((t) => t.id !== id);
+    saveAll();
+    closeSheet();
+    render();
+    showToast('已删除事项');
+  };
+
+  // File Import: .ics
+  document.getElementById('fileImportIcs').onchange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const imported = parseICS(reader.result);
+        let added = 0;
+        for (const item of imported) {
+          const dup = state.tasks.some(
+            (t) => (item.icsUid && t.icsUid === item.icsUid) || (t.date === item.date && t.title === item.title)
+          );
+          if (!dup) {
+            state.tasks.push({ id: uid(), ...item, updatedAt: Date.now() });
+            added++;
+          }
+        }
+        saveAll();
+        render();
+        showToast(`已从 .ics 导入 ${added} 条新日程`);
+      } catch {
+        showToast('.ics 文件解析失败');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  // File Import: JSON backup
+  document.getElementById('fileImportJson').onchange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (Array.isArray(data.tasks)) {
+          state.tasks = data.tasks;
+          state.memos = data.memos || {};
+          saveAll();
+          render();
+          showToast('备份已恢复');
+        } else {
+          showToast('JSON 格式不正确');
+        }
+      } catch {
+        showToast('备份文件读取失败');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+}
+
+// Register Service Worker for Offline iOS PWA
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+loadAll();
+initStaticBindings();
+render();
+
+  })();
+})();
+
+  </script>
+</body>
+</html>
