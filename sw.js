@@ -1,4 +1,4 @@
-const CACHE_NAME = 'worklife-ios-pwa-v1.4.0';
+const CACHE_NAME = 'worklife-ios-pwa-v1.5.0';
 const CORE_ASSETS = [
   './',
   './index.html',
