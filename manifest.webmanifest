@@ -1,7 +1,7 @@
 {
   "name": "双轨日历 · Work & Life",
   "short_name": "双轨日历",
-  "description": "极简苹果风工作与生活双轨日历及 To-Do 应用，支持离线使用与 Google Calendar 双向同步。",
+  "description": "极简苹果风工作与生活双轨日历及 To-Do 应用，支持离线使用与 Google 日历双向同步。",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -11,18 +11,18 @@
   "lang": "zh-CN",
   "icons": [
     {
-      "src": "./icons/icon-180.png",
+      "src": "./icons/icon-180.png?v=2",
       "sizes": "180x180",
       "type": "image/png"
     },
     {
-      "src": "./icons/icon-192.png",
+      "src": "./icons/icon-192.png?v=2",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "./icons/icon-512.png",
+      "src": "./icons/icon-512.png?v=2",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
