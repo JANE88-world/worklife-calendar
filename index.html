@@ -3187,14 +3187,6 @@ function renderCalendarView() {
             : `<div class="card empty-state">这一天暂时留白，点击右上角「+ 添加到当天」安排工作或生活。</div>`
           }
 
-          <div class="cal-day-checkin-row">
-            <div class="section-head" style="padding:0;">
-              <span>当日打卡</span>
-              <span style="font-weight:400;font-size:11.5px;">${formatDateCN(state.selectedDate)}</span>
-            </div>
-            ${renderHabitPills(state.selectedDate)}
-          </div>
-
           <section class="card">
             <div class="section-head" style="padding:0 0 6px;">
               <span>当日随记</span>
