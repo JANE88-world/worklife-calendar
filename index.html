@@ -44,10 +44,10 @@
   --ok: #34C759;
   --sleep-good: #547A61;
   --sleep-good-soft: rgba(84, 122, 97, 0.15);
-  --oat-bg: #EAE5DC;
-  --oat-border: #DAD4C8;
+  --oat-bg: #FAF8F5;
+  --oat-border: #EDEAE4;
   --oat-text: #2C2A27;
-  --oat-muted: #6E685F;
+  --oat-muted: #78736C;
   --danger: #FF3B30;
   --danger-soft: rgba(255, 59, 48, 0.12);
   --warn: #FF9500;
@@ -2653,7 +2653,7 @@ function getHabit(dateStr) {
 function toggleHabit(dateStr, field) {
   const cur = getHabit(dateStr);
   if (field === 'sleep') {
-    cur.sleep = cur.sleep === '' ? 'good' : (cur.sleep === 'good' ? 'late' : '');
+    cur.sleep = cur.sleep === 'late' ? '' : 'late';
   } else if (field === 'sport') {
     cur.sport = !cur.sport;
   } else if (field === 'study') {
@@ -2668,11 +2668,10 @@ function toggleHabit(dateStr, field) {
 
 function renderHabitPills(dateStr) {
   const h = getHabit(dateStr);
-  const sleepCls = h.sleep === 'good' ? 'sleep-good' : (h.sleep === 'late' ? 'sleep-late' : '');
-  const sleepText = h.sleep === 'good' ? '🌙 早睡 ✓' : (h.sleep === 'late' ? '🌙 熬夜 ⚠' : '🌙 作息未记');
+  const isLate = h.sleep === 'late';
   return `
     <div class="rhythm-pills">
-      <button type="button" class="rhythm-pill-btn ${sleepCls}" data-habit-date="${dateStr}" data-habit-field="sleep">${sleepText}</button>
+      <button type="button" class="rhythm-pill-btn ${isLate ? 'sleep-late' : ''}" data-habit-date="${dateStr}" data-habit-field="sleep">🌙 熬夜${isLate ? ' ✓' : ''}</button>
       <button type="button" class="rhythm-pill-btn ${h.sport ? 'sport-on' : ''}" data-habit-date="${dateStr}" data-habit-field="sport">🏃 运动${h.sport ? ' ✓' : ''}</button>
       <button type="button" class="rhythm-pill-btn ${h.study ? 'study-on' : ''}" data-habit-date="${dateStr}" data-habit-field="study">📖 学习${h.study ? ' ✓' : ''}</button>
     </div>
@@ -2732,12 +2731,11 @@ function renderWeekRhythmMatrix(monStr) {
         <div></div>
         ${days.map((dStr, idx) => `<div style="${dStr === todayStr ? 'color:var(--work);font-weight:700;' : 'color:var(--text-2);'}">周${WEEKDAYS[idx]}</div>`).join('')}
 
-        <div class="rhythm-week-label">作息</div>
+        <div class="rhythm-week-label">熬夜</div>
         ${days.map((dStr) => {
           const h = getHabit(dStr);
-          const cls = h.sleep === 'good' ? 'sleep-good' : (h.sleep === 'late' ? 'sleep-late' : '');
-          const mark = h.sleep === 'good' ? '✓' : (h.sleep === 'late' ? '!' : '·');
-          return `<button type="button" class="rhythm-dot-btn ${cls}" data-habit-date="${dStr}" data-habit-field="sleep" title="${formatDateCN(dStr)} 作息">${mark}</button>`;
+          const isLate = h.sleep === 'late';
+          return `<button type="button" class="rhythm-dot-btn ${isLate ? 'sport-on' : ''}" data-habit-date="${dStr}" data-habit-field="sleep" title="${formatDateCN(dStr)} 熬夜">${isLate ? '✓' : '·'}</button>`;
         }).join('')}
 
         <div class="rhythm-week-label">运动</div>
@@ -2770,12 +2768,12 @@ function renderMonthRhythmStrip(year, month) {
           </div>
         </div>
         <div class="rhythm-month-row">
-          <span class="rhythm-week-label">作息</span>
+          <span class="rhythm-week-label">熬夜</span>
           <div class="rhythm-month-cells" style="${colStyle}">
             ${days.map((dStr) => {
               const h = getHabit(dStr);
-              const cls = h.sleep === 'good' ? 'sleep-good' : (h.sleep === 'late' ? 'sleep-late' : '');
-              return `<button type="button" class="rhythm-bar-cell ${cls} ${dStr === state.selectedDate ? 'is-selected' : ''}" data-habit-date="${dStr}" data-habit-field="sleep" title="${formatDateCN(dStr)} 作息：${h.sleep === 'good' ? '早睡' : (h.sleep === 'late' ? '熬夜' : '未记')}（点击切换）"></button>`;
+              const isLate = h.sleep === 'late';
+              return `<button type="button" class="rhythm-bar-cell ${isLate ? 'sleep-late' : ''} ${dStr === state.selectedDate ? 'is-selected' : ''}" data-habit-date="${dStr}" data-habit-field="sleep" title="${formatDateCN(dStr)} 熬夜：${isLate ? '是' : '否'}（点击切换）"></button>`;
             }).join('')}
           </div>
         </div>
@@ -2863,9 +2861,6 @@ function renderTodayView() {
   }
 
   const memo = state.memos[todayStr] || '';
-  const thisWeekMon = getMondayStr(todayStr);
-  const thisWeekDays = Array.from({ length: 7 }, (_, i) => addDays(thisWeekMon, i));
-  const thisWeekStats = computeHabitStats(thisWeekDays);
 
   return `
     ${showInstallHint ? `
@@ -2937,22 +2932,13 @@ function renderTodayView() {
         <textarea id="todayMemo" class="memo-textarea" placeholder="记录今天的小确幸、复盘要点，或明天第一件要做的事...">${escapeHtml(memo)}</textarea>
       </section>
 
-      <!-- Bottom of Page: Today Rhythm Check-in & Weekly Snapshot -->
+      <!-- Bottom of Page: Minimal 3-Toggle Check-in (no weekly stats here) -->
       <section class="rhythm-card today-rhythm-full">
         <div class="section-head" style="padding:0;">
-          <span>生活节奏打卡与本周复盘</span>
-          <span style="font-weight:400;font-size:11.5px;">作息轻点切换：未记 → 早睡 ✓ → 熬夜 ⚠</span>
+          <span>打卡</span>
+          <span style="font-weight:400;font-size:11.5px;">${formatDateCN(todayStr)}</span>
         </div>
-        <div class="rhythm-footer-grid">
-          <div style="display:flex;flex-direction:column;gap:10px;">
-            <div style="font-size:12px;color:var(--text-2);font-weight:600;">今日打卡 · ${formatDateCN(todayStr)}</div>
-            ${renderHabitPills(todayStr)}
-            ${renderRhythmKPIs(thisWeekStats, '天')}
-          </div>
-          <div>
-            ${renderWeekRhythmMatrix(thisWeekMon)}
-          </div>
-        </div>
+        ${renderHabitPills(todayStr)}
       </section>
     </div>
   `;
@@ -3141,8 +3127,7 @@ function renderCalendarView() {
 
         <div class="rhythm-legend">
           <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-            <span><span class="dot" style="background:var(--sleep-good);"></span>早睡</span>
-            <span><span class="dot life"></span>熬夜 / 运动（莫兰迪正红）</span>
+            <span><span class="dot life"></span>熬夜 / 运动</span>
             <span><span class="dot work"></span>学习</span>
           </div>
           <span>占比分母按已过去天数统计</span>
