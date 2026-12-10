@@ -920,8 +920,12 @@ button {
   resize: none;
   outline: none;
   font-size: 14px;
+  line-height: 1.65;
   color: var(--text);
-  min-height: 54px;
+  min-height: 150px;
+  max-height: 520px;
+  overflow-y: auto;
+  padding: 2px 0;
 }
 
 .memo-textarea::placeholder {
@@ -1271,6 +1275,15 @@ button {
   .desktop-grid-cal .card {
     min-width: 0;
     overflow: hidden;
+  }
+
+  .memo-textarea {
+    min-height: 180px;
+    resize: vertical;
+  }
+
+  #selectedDayMemo {
+    min-height: 260px;
   }
 
   .cal-weekdays {
@@ -2811,6 +2824,14 @@ function downloadFile(filename, content, mime) {
   URL.revokeObjectURL(url);
 }
 
+function autoResizeMemo(el) {
+  if (!el) return;
+  el.style.height = 'auto';
+  const minH = parseInt(getComputedStyle(el).minHeight, 10) || 150;
+  const maxH = 520;
+  el.style.height = Math.min(Math.max(el.scrollHeight, minH), maxH) + 'px';
+}
+
 function bindDynamicEvents() {
   const btnDismiss = document.getElementById('btnDismissInstall');
   if (btnDismiss) {
@@ -2858,7 +2879,9 @@ function bindDynamicEvents() {
 
   const todayMemo = document.getElementById('todayMemo');
   if (todayMemo) {
+    autoResizeMemo(todayMemo);
     todayMemo.oninput = (e) => {
+      autoResizeMemo(e.target);
       state.memos[todayStr] = e.target.value;
       state.memoTimestamps[todayStr] = Date.now();
       saveAll();
@@ -2934,7 +2957,9 @@ function bindDynamicEvents() {
 
   const selectedDayMemo = document.getElementById('selectedDayMemo');
   if (selectedDayMemo) {
+    autoResizeMemo(selectedDayMemo);
     selectedDayMemo.oninput = (e) => {
+      autoResizeMemo(e.target);
       state.memos[state.selectedDate] = e.target.value;
       state.memoTimestamps[state.selectedDate] = Date.now();
       saveAll();
