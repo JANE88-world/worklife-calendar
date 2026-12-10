@@ -201,6 +201,24 @@ button {
   gap: 14px;
 }
 
+.today-col-left,
+.today-col-right,
+.cal-col-left,
+.cal-col-right {
+  display: contents;
+}
+
+/* Mobile strict vertical ordering */
+.today-top     { order: 1; }
+.today-tasks   { order: 2; }
+.today-memo    { order: 3; }
+.today-checkin { order: 4; }
+
+.cal-main-block   { order: 1; }
+.cal-plan-block   { order: 2; }
+.cal-agenda-block { order: 3; }
+.cal-rhythm-block { order: 4; }
+
 .desktop-col {
   display: flex;
   flex-direction: column;
@@ -1194,6 +1212,47 @@ button {
   gap: 12px;
 }
 
+.rhythm-header-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rhythm-kpi-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.rhythm-kpi-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.rhythm-kpi-chip strong {
+  font-weight: 700;
+}
+
+.cal-day-checkin-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
 /* Floating Add Button */
 .fab {
   position: fixed;
@@ -1513,48 +1572,40 @@ button {
     gap: 18px;
   }
 
-  /* Today 2-column Cockpit */
+  /* Today 2-column Apple Bento Cockpit */
   .desktop-grid-today {
     display: grid;
-    grid-template-columns: 370px minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    gap: 16px 20px;
+    grid-template-columns: 380px minmax(0, 1fr);
+    gap: 20px;
     align-items: start;
   }
 
-  .today-top {
-    grid-column: 1;
-    grid-row: 1;
+  .today-col-left,
+  .today-col-right {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
   }
 
-  .today-memo {
-    grid-column: 1;
-    grid-row: 2;
+  .today-col-left {
+    position: sticky;
+    top: 84px;
   }
 
-  .today-tasks {
-    grid-column: 2;
-    grid-row: 1 / span 2;
+  .today-top,
+  .today-tasks,
+  .today-memo,
+  .today-checkin,
+  .cal-main-block,
+  .cal-plan-block,
+  .cal-agenda-block,
+  .cal-rhythm-block {
+    order: 0;
   }
 
-  .today-rhythm-full {
-    grid-column: 1 / -1;
-  }
-
-  .cal-rhythm-full {
-    grid-column: 1 / -1;
-  }
-
-  .rhythm-footer-grid {
-    display: grid;
-    grid-template-columns: 340px minmax(0, 1fr);
-    gap: 18px;
-    align-items: center;
-  }
-
-  .oat-textarea {
-    min-height: 120px;
-    resize: vertical;
+  .today-memo .memo-textarea {
+    min-height: 210px;
   }
 
   .desktop-sticky {
@@ -1562,12 +1613,25 @@ button {
     top: 84px;
   }
 
-  /* Calendar Master-Detail */
+  /* Calendar Master-Detail Bento */
   .desktop-grid-cal {
     display: grid;
-    grid-template-columns: minmax(0, 1.72fr) minmax(320px, 0.88fr);
-    gap: 22px;
+    grid-template-columns: minmax(0, 1.65fr) minmax(340px, 0.95fr);
+    gap: 20px;
     align-items: start;
+  }
+
+  .cal-col-left,
+  .cal-col-right {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .cal-col-right {
+    position: sticky;
+    top: 84px;
   }
 
   .desktop-grid-cal .card {
@@ -1576,12 +1640,17 @@ button {
   }
 
   .memo-textarea {
-    min-height: 180px;
+    min-height: 170px;
     resize: vertical;
   }
 
   #selectedDayMemo {
-    min-height: 260px;
+    min-height: 160px;
+  }
+
+  .oat-textarea {
+    min-height: 120px;
+    resize: vertical;
   }
 
   .cal-weekdays {
@@ -2875,71 +2944,75 @@ function renderTodayView() {
     ` : ''}
 
     <div class="desktop-grid-today">
-      <div class="desktop-col today-top">
-        <section class="card hero-card">
-          <div class="hero-metrics">
-            <div class="hero-date">${formatDateCN(todayStr)}</div>
-            <div class="balance-bar">
-              <div class="balance-bar-work" style="width:${workRatio}%"></div>
-              <div class="balance-bar-life" style="width:${lifeRatio}%"></div>
+      <div class="today-col-left">
+        <div class="desktop-col today-top">
+          <section class="card hero-card">
+            <div class="hero-metrics">
+              <div class="hero-date">${formatDateCN(todayStr)}</div>
+              <div class="balance-bar">
+                <div class="balance-bar-work" style="width:${workRatio}%"></div>
+                <div class="balance-bar-life" style="width:${lifeRatio}%"></div>
+              </div>
+              <div class="balance-legend tabular">
+                <span><span class="dot work"></span>工作 ${workN}</span>
+                <span><span class="dot life"></span>生活 ${lifeN}</span>
+              </div>
             </div>
-            <div class="balance-legend tabular">
-              <span><span class="dot work"></span>工作 ${workN}</span>
-              <span><span class="dot life"></span>生活 ${lifeN}</span>
+            <div class="ring-wrap">
+              <svg width="68" height="68" viewBox="0 0 68 68" style="transform:rotate(-90deg);">
+                <circle cx="34" cy="34" r="${r}" fill="none" stroke="var(--surface-2)" stroke-width="6"></circle>
+                <circle cx="34" cy="34" r="${r}" fill="none" stroke="var(--work)" stroke-width="6"
+                  stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${dashOffset}"
+                  style="transition:stroke-dashoffset 320ms ease;"></circle>
+              </svg>
+              <div class="ring-center tabular">
+                <span>${pct}%</span>
+                <small>${done}/${total}</small>
+              </div>
             </div>
-          </div>
-          <div class="ring-wrap">
-            <svg width="68" height="68" viewBox="0 0 68 68" style="transform:rotate(-90deg);">
-              <circle cx="34" cy="34" r="${r}" fill="none" stroke="var(--surface-2)" stroke-width="6"></circle>
-              <circle cx="34" cy="34" r="${r}" fill="none" stroke="var(--work)" stroke-width="6"
-                stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${dashOffset}"
-                style="transition:stroke-dashoffset 320ms ease;"></circle>
-            </svg>
-            <div class="ring-center tabular">
-              <span>${pct}%</span>
-              <small>${done}/${total}</small>
-            </div>
-          </div>
-        </section>
+          </section>
 
-        <section class="card quick-add">
-          <form id="todayQuickForm" class="quick-add-row">
-            <input id="todayQuickInput" class="input-pill" type="text" placeholder="快速记一件今日事项..." />
-            <button class="btn-primary" type="submit">添加</button>
-          </form>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <div class="chip-row">
-              <button type="button" id="qDomWork" class="chip ${state.quickDomain === 'work' ? 'active-work' : ''}"><span class="dot work"></span>工作</button>
-              <button type="button" id="qDomLife" class="chip ${state.quickDomain === 'life' ? 'active-life' : ''}"><span class="dot life"></span>生活</button>
+          <section class="card quick-add">
+            <form id="todayQuickForm" class="quick-add-row">
+              <input id="todayQuickInput" class="input-pill" type="text" placeholder="快速记一件今日事项..." />
+              <button class="btn-primary" type="submit">添加</button>
+            </form>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <div class="chip-row">
+                <button type="button" id="qDomWork" class="chip ${state.quickDomain === 'work' ? 'active-work' : ''}"><span class="dot work"></span>工作</button>
+                <button type="button" id="qDomLife" class="chip ${state.quickDomain === 'life' ? 'active-life' : ''}"><span class="dot life"></span>生活</button>
+              </div>
+              <div class="segmented" style="width:132px;">
+                <button type="button" data-tgroup="slot" class="${state.todayGroupBy === 'slot' ? 'active' : ''}">时段</button>
+                <button type="button" data-tgroup="domain" class="${state.todayGroupBy === 'domain' ? 'active' : ''}">双轨</button>
+              </div>
             </div>
-            <div class="segmented" style="width:132px;">
-              <button type="button" data-tgroup="slot" class="${state.todayGroupBy === 'slot' ? 'active' : ''}">时段</button>
-              <button type="button" data-tgroup="domain" class="${state.todayGroupBy === 'domain' ? 'active' : ''}">双轨</button>
-            </div>
+          </section>
+        </div>
+
+        <!-- Compact 3-Toggle Check-in (Left bottom on Desktop, Page bottom on Mobile) -->
+        <section class="rhythm-card today-checkin">
+          <div class="section-head" style="padding:0;">
+            <span>打卡</span>
+            <span style="font-weight:400;font-size:11.5px;">${formatDateCN(todayStr)}</span>
           </div>
+          ${renderHabitPills(todayStr)}
         </section>
       </div>
 
-      <div class="desktop-col today-tasks">
-        ${groupedHtml}
+      <div class="today-col-right">
+        <div class="desktop-col today-tasks">
+          ${groupedHtml}
+        </div>
+
+        <section class="card today-memo">
+          <div class="section-head" style="padding:0 0 6px;">
+            <span>今日随记</span>
+            <span style="font-weight:400;font-size:11.5px;">${isCloudConfigured() ? '自动云同步' : '自动保存'}</span>
+          </div>
+          <textarea id="todayMemo" class="memo-textarea" placeholder="记录今天的小确幸、复盘要点，或明天第一件要做的事...">${escapeHtml(memo)}</textarea>
+        </section>
       </div>
-
-      <section class="card today-memo">
-        <div class="section-head" style="padding:0 0 6px;">
-          <span>今日随记</span>
-          <span style="font-weight:400;font-size:11.5px;">${isCloudConfigured() ? '自动云同步' : '自动保存'}</span>
-        </div>
-        <textarea id="todayMemo" class="memo-textarea" placeholder="记录今天的小确幸、复盘要点，或明天第一件要做的事...">${escapeHtml(memo)}</textarea>
-      </section>
-
-      <!-- Bottom of Page: Minimal 3-Toggle Check-in (no weekly stats here) -->
-      <section class="rhythm-card today-rhythm-full">
-        <div class="section-head" style="padding:0;">
-          <span>打卡</span>
-          <span style="font-weight:400;font-size:11.5px;">${formatDateCN(todayStr)}</span>
-        </div>
-        ${renderHabitPills(todayStr)}
-      </section>
     </div>
   `;
 }
@@ -3069,16 +3142,70 @@ function renderCalendarView() {
 
   return `
     <div class="desktop-grid-cal">
-      <div class="desktop-col">
-        <div class="segmented">
-          <button type="button" data-calmode="month" class="${state.calMode === 'month' ? 'active' : ''}">月历视图</button>
-          <button type="button" data-calmode="week" class="${state.calMode === 'week' ? 'active' : ''}">周视图</button>
+      <div class="cal-col-left">
+        <div class="desktop-col cal-main-block">
+          <div class="segmented">
+            <button type="button" data-calmode="month" class="${state.calMode === 'month' ? 'active' : ''}">月历视图</button>
+            <button type="button" data-calmode="week" class="${state.calMode === 'week' ? 'active' : ''}">周视图</button>
+          </div>
+
+          ${calendarCardHtml}
         </div>
 
-        ${calendarCardHtml}
+        <!-- Rhythm Review aligned cleanly under Calendar on Desktop, bottom of page on Mobile -->
+        <section class="rhythm-card cal-rhythm-block">
+          <div class="rhythm-header-bar">
+            <span style="font-size:13.5px;font-weight:600;color:var(--text);">${isMonthMode ? `${state.calMonth + 1}月节奏复盘` : '本周节奏复盘'}</span>
+            <div class="rhythm-kpi-inline tabular">
+              <span class="rhythm-kpi-chip">熬夜 <strong style="color:var(--life);">${periodStats.late}</strong>天</span>
+              <span class="rhythm-kpi-chip">运动 <strong style="color:var(--life);">${periodStats.sport}</strong>天 (${periodStats.sportPct}%)</span>
+              <span class="rhythm-kpi-chip">学习 <strong style="color:var(--work);">${periodStats.study}</strong>天 (${periodStats.studyPct}%)</span>
+            </div>
+          </div>
 
-        <!-- Oat-white (#EAE5DC) Monthly / Weekly Plan Module -->
-        <section class="oat-card">
+          ${isMonthMode ? renderMonthRhythmStrip(state.calYear, state.calMonth) : renderWeekRhythmMatrix(curMonStr)}
+
+          <div class="rhythm-legend">
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+              <span><span class="dot life"></span>熬夜 / 运动</span>
+              <span><span class="dot work"></span>学习</span>
+            </div>
+            <span>点击任意色块/圆点可直接补录 · 占比按已过天数计</span>
+          </div>
+        </section>
+      </div>
+
+      <div class="cal-col-right">
+        <div class="desktop-col cal-agenda-block">
+          <div class="section-head">
+            <span>${formatDateCN(state.selectedDate)}${state.selectedDate === todayStr ? ' · 今天' : ''}</span>
+            <button type="button" id="btnAddOnSelectedDay" style="color:var(--work);font-weight:600;">+ 添加到当天</button>
+          </div>
+
+          ${dayItems.length
+            ? `<div class="task-list">${dayItems.map((t) => renderTaskItem(t, { showSlot: true })).join('')}</div>`
+            : `<div class="card empty-state">这一天暂时留白，点击右上角「+ 添加到当天」安排工作或生活。</div>`
+          }
+
+          <div class="cal-day-checkin-row">
+            <div class="section-head" style="padding:0;">
+              <span>当日打卡</span>
+              <span style="font-weight:400;font-size:11.5px;">${formatDateCN(state.selectedDate)}</span>
+            </div>
+            ${renderHabitPills(state.selectedDate)}
+          </div>
+
+          <section class="card">
+            <div class="section-head" style="padding:0 0 6px;">
+              <span>当日随记</span>
+              <span style="font-weight:400;font-size:11.5px;">${isCloudConfigured() ? '自动云同步' : '自动保存'}</span>
+            </div>
+            <textarea id="selectedDayMemo" class="memo-textarea" placeholder="给 ${formatDateCN(state.selectedDate)} 留一段随记或备注...">${escapeHtml(selectedMemo)}</textarea>
+          </section>
+        </div>
+
+        <!-- Soft Milk-White (#FAF8F5) Monthly / Weekly Plan Module -->
+        <section class="oat-card cal-plan-block">
           <div class="section-head">
             <span>${planTitle}</span>
             <span class="oat-sub">${isCloudConfigured() ? '自动云同步' : '自动保存'}</span>
@@ -3086,53 +3213,6 @@ function renderCalendarView() {
           <textarea id="periodPlanInput" data-plan-key="${planKey}" class="oat-textarea" placeholder="${planPlaceholder}">${escapeHtml(planText)}</textarea>
         </section>
       </div>
-
-      <div class="desktop-col desktop-sticky">
-        <div class="section-head">
-          <span>${formatDateCN(state.selectedDate)}${state.selectedDate === todayStr ? ' · 今天' : ''}</span>
-          <button type="button" id="btnAddOnSelectedDay" style="color:var(--work);font-weight:600;">+ 添加到当天</button>
-        </div>
-
-        ${dayItems.length
-          ? `<div class="task-list">${dayItems.map((t) => renderTaskItem(t, { showSlot: true })).join('')}</div>`
-          : `<div class="card empty-state">这一天暂时留白，点击右上角「+ 添加到当天」安排工作或生活。</div>`
-        }
-
-        <section class="card">
-          <div class="section-head" style="padding:0 0 6px;">
-            <span>当日随记</span>
-            <span style="font-weight:400;font-size:11.5px;">${isCloudConfigured() ? '自动云同步' : '自动保存'}</span>
-          </div>
-          <textarea id="selectedDayMemo" class="memo-textarea" placeholder="给 ${formatDateCN(state.selectedDate)} 留一段随记或备注...">${escapeHtml(selectedMemo)}</textarea>
-        </section>
-      </div>
-
-      <!-- Bottom of Page: Monthly / Weekly Rhythm Review & History Backfill -->
-      <section class="rhythm-card cal-rhythm-full">
-        <div class="section-head" style="padding:0;">
-          <span>${isMonthMode ? `${state.calMonth + 1}月生活节奏复盘` : '本周生活节奏复盘'}</span>
-          <span style="font-weight:400;font-size:11.5px;">点击任意日期色块/圆点可直接补录或修改</span>
-        </div>
-
-        <div class="rhythm-footer-grid">
-          <div style="display:flex;flex-direction:column;gap:10px;">
-            <div style="font-size:12px;color:var(--text-2);font-weight:600;">选中日期快捷补录 · ${formatDateCN(state.selectedDate)}</div>
-            ${renderHabitPills(state.selectedDate)}
-            ${renderRhythmKPIs(periodStats, '天')}
-          </div>
-          <div>
-            ${isMonthMode ? renderMonthRhythmStrip(state.calYear, state.calMonth) : renderWeekRhythmMatrix(curMonStr)}
-          </div>
-        </div>
-
-        <div class="rhythm-legend">
-          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-            <span><span class="dot life"></span>熬夜 / 运动</span>
-            <span><span class="dot work"></span>学习</span>
-          </div>
-          <span>占比分母按已过去天数统计</span>
-        </div>
-      </section>
     </div>
   `;
 }
