@@ -1255,8 +1255,24 @@ button {
   .desktop-grid-today {
     display: grid;
     grid-template-columns: 370px minmax(0, 1fr);
-    gap: 20px;
+    grid-template-rows: auto 1fr;
+    gap: 16px 20px;
     align-items: start;
+  }
+
+  .today-top {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .today-memo {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .today-tasks {
+    grid-column: 2;
+    grid-row: 1 / span 2;
   }
 
   .desktop-sticky {
@@ -1595,10 +1611,10 @@ button {
         <div>
           <div class="field-label" style="margin-bottom:5px;">时段划分</div>
           <select id="fSlot" class="field-select">
-            <option value="morning">☀️ 上午 · 核心深度</option>
-            <option value="afternoon">🌤️ 下午 · 推进协作</option>
-            <option value="evening">🌙 晚间 · 生活留白</option>
-            <option value="allday">📌 全天灵活</option>
+            <option value="morning">☀️ 上午</option>
+            <option value="afternoon">🌤️ 下午</option>
+            <option value="evening">🌙 晚上</option>
+            <option value="allday">📌 全天</option>
           </select>
         </div>
 
@@ -1937,10 +1953,10 @@ const WORK_CATS = ['路演/电话会议', '研报学习', '内部会议', '报�
 const LIFE_CATS = ['健康运动', '兴趣爱好', '旅行出行', '陪伴生活', '生活琐事'];
 const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'];
 const SLOTS = {
-  morning: { label: '上午 · 核心深度', icon: '☀️' },
-  afternoon: { label: '下午 · 推进协作', icon: '🌤️' },
-  evening: { label: '晚间 · 生活留白', icon: '🌙' },
-  allday: { label: '全天灵活', icon: '📌' }
+  morning: { label: '上午', icon: '☀️' },
+  afternoon: { label: '下午', icon: '🌤️' },
+  evening: { label: '晚上', icon: '🌙' },
+  allday: { label: '全天', icon: '📌' }
 };
 
 function pad2(n) {
@@ -2377,7 +2393,7 @@ function renderTodayView() {
     ` : ''}
 
     <div class="desktop-grid-today">
-      <div class="desktop-col desktop-sticky">
+      <div class="desktop-col today-top">
         <section class="card hero-card">
           <div class="hero-metrics">
             <div class="hero-date">${formatDateCN(todayStr)}</div>
@@ -2421,19 +2437,19 @@ function renderTodayView() {
             </div>
           </div>
         </section>
-
-        <section class="card">
-          <div class="section-head" style="padding:0 0 6px;">
-            <span>今日随记 / 下班边界提醒</span>
-            <span style="font-weight:400;font-size:11.5px;">${isCloudConfigured() ? '自动云同步' : '自动保存'}</span>
-          </div>
-          <textarea id="todayMemo" class="memo-textarea" placeholder="记录今天的小确幸、复盘要点，或明天第一件要做的事...">${escapeHtml(memo)}</textarea>
-        </section>
       </div>
 
-      <div class="desktop-col">
+      <div class="desktop-col today-tasks">
         ${groupedHtml}
       </div>
+
+      <section class="card today-memo">
+        <div class="section-head" style="padding:0 0 6px;">
+          <span>今日随记</span>
+          <span style="font-weight:400;font-size:11.5px;">${isCloudConfigured() ? '自动云同步' : '自动保存'}</span>
+        </div>
+        <textarea id="todayMemo" class="memo-textarea" placeholder="记录今天的小确幸、复盘要点，或明天第一件要做的事...">${escapeHtml(memo)}</textarea>
+      </section>
     </div>
   `;
 }
