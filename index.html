@@ -2728,7 +2728,7 @@ function getHabit(dateStr) {
 function toggleHabit(dateStr, field) {
   const cur = getHabit(dateStr);
   if (field === 'sleep') {
-    cur.sleep = cur.sleep === 'late' ? '' : 'late';
+    cur.sleep = cur.sleep === 'good' ? '' : 'good';
   } else if (field === 'sport') {
     cur.sport = !cur.sport;
   } else if (field === 'study') {
@@ -2743,10 +2743,10 @@ function toggleHabit(dateStr, field) {
 
 function renderHabitPills(dateStr) {
   const h = getHabit(dateStr);
-  const isLate = h.sleep === 'late';
+  const isGood = h.sleep === 'good';
   return `
     <div class="rhythm-pills">
-      <button type="button" class="rhythm-pill-btn ${isLate ? 'sleep-late' : ''}" data-habit-date="${dateStr}" data-habit-field="sleep">🌙 熬夜${isLate ? ' ✓' : ''}</button>
+      <button type="button" class="rhythm-pill-btn ${isGood ? 'sleep-late' : ''}" data-habit-date="${dateStr}" data-habit-field="sleep">🌙 早睡${isGood ? ' ✓' : ''}</button>
       <button type="button" class="rhythm-pill-btn ${h.sport ? 'sport-on' : ''}" data-habit-date="${dateStr}" data-habit-field="sport">🏃 运动${h.sport ? ' ✓' : ''}</button>
       <button type="button" class="rhythm-pill-btn ${h.study ? 'study-on' : ''}" data-habit-date="${dateStr}" data-habit-field="study">📖 学习${h.study ? ' ✓' : ''}</button>
     </div>
@@ -2754,7 +2754,6 @@ function renderHabitPills(dateStr) {
 }
 
 function computeHabitStats(dateList) {
-  let late = 0;
   let good = 0;
   let sport = 0;
   let study = 0;
@@ -2762,18 +2761,17 @@ function computeHabitStats(dateList) {
   for (const dStr of dateList) {
     if (dStr <= todayStr) elapsed++;
     const h = getHabit(dStr);
-    if (h.sleep === 'late') late++;
     if (h.sleep === 'good') good++;
     if (h.sport) sport++;
     if (h.study) study++;
   }
   const denom = Math.max(elapsed, 1);
   return {
-    late,
     good,
     sport,
     study,
     denom,
+    goodPct: Math.round((good / denom) * 100),
     sportPct: Math.round((sport / denom) * 100),
     studyPct: Math.round((study / denom) * 100)
   };
@@ -2783,8 +2781,8 @@ function renderRhythmKPIs(stats, periodUnit) {
   return `
     <div class="rhythm-kpis tabular">
       <div class="rhythm-kpi">
-        <div class="rhythm-kpi-label">熬夜</div>
-        <div class="rhythm-kpi-val" style="color:var(--life);">${stats.late}<small>天 / ${stats.denom}${periodUnit}</small></div>
+        <div class="rhythm-kpi-label">早睡</div>
+        <div class="rhythm-kpi-val" style="color:var(--life);">${stats.good}<small>天 (${stats.goodPct}%)</small></div>
       </div>
       <div class="rhythm-kpi">
         <div class="rhythm-kpi-label">运动</div>
@@ -2806,11 +2804,11 @@ function renderWeekRhythmMatrix(monStr) {
         <div></div>
         ${days.map((dStr, idx) => `<div style="${dStr === todayStr ? 'color:var(--work);font-weight:700;' : 'color:var(--text-2);'}">周${WEEKDAYS[idx]}</div>`).join('')}
 
-        <div class="rhythm-week-label">熬夜</div>
+        <div class="rhythm-week-label">早睡</div>
         ${days.map((dStr) => {
           const h = getHabit(dStr);
-          const isLate = h.sleep === 'late';
-          return `<button type="button" class="rhythm-dot-btn ${isLate ? 'sleep-late' : ''}" data-habit-date="${dStr}" data-habit-field="sleep" title="${formatDateCN(dStr)} 熬夜">${isLate ? '✓' : '·'}</button>`;
+          const isGood = h.sleep === 'good';
+          return `<button type="button" class="rhythm-dot-btn ${isGood ? 'sleep-late' : ''}" data-habit-date="${dStr}" data-habit-field="sleep" title="${formatDateCN(dStr)} 早睡">${isGood ? '✓' : '·'}</button>`;
         }).join('')}
 
         <div class="rhythm-week-label">运动</div>
@@ -2843,12 +2841,12 @@ function renderMonthRhythmStrip(year, month) {
           </div>
         </div>
         <div class="rhythm-month-row">
-          <span class="rhythm-week-label">熬夜</span>
+          <span class="rhythm-week-label">早睡</span>
           <div class="rhythm-month-cells" style="${colStyle}">
             ${days.map((dStr) => {
               const h = getHabit(dStr);
-              const isLate = h.sleep === 'late';
-              return `<button type="button" class="rhythm-bar-cell ${isLate ? 'sleep-late' : ''} ${dStr === state.selectedDate ? 'is-selected' : ''}" data-habit-date="${dStr}" data-habit-field="sleep" title="${formatDateCN(dStr)} 熬夜：${isLate ? '是' : '否'}（点击切换）"></button>`;
+              const isGood = h.sleep === 'good';
+              return `<button type="button" class="rhythm-bar-cell ${isGood ? 'sleep-late' : ''} ${dStr === state.selectedDate ? 'is-selected' : ''}" data-habit-date="${dStr}" data-habit-field="sleep" title="${formatDateCN(dStr)} 早睡：${isGood ? '已打卡' : '未打卡'}（点击切换）"></button>`;
             }).join('')}
           </div>
         </div>
@@ -3163,7 +3161,7 @@ function renderCalendarView() {
           <div class="rhythm-header-bar">
             <span style="font-size:13.5px;font-weight:600;color:var(--text);">${isMonthMode ? `${state.calMonth + 1}月节奏复盘` : '本周节奏复盘'}</span>
             <div class="rhythm-kpi-inline tabular">
-              <span class="rhythm-kpi-chip">熬夜 <strong style="color:var(--life);">${periodStats.late}</strong>天</span>
+              <span class="rhythm-kpi-chip">早睡 <strong style="color:var(--life);">${periodStats.good}</strong>天 (${periodStats.goodPct}%)</span>
               <span class="rhythm-kpi-chip">运动 <strong style="color:var(--sport);">${periodStats.sport}</strong>天 (${periodStats.sportPct}%)</span>
               <span class="rhythm-kpi-chip">学习 <strong style="color:var(--work);">${periodStats.study}</strong>天 (${periodStats.studyPct}%)</span>
             </div>
@@ -3173,7 +3171,7 @@ function renderCalendarView() {
 
           <div class="rhythm-legend">
             <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-              <span><span class="dot life"></span>熬夜</span>
+              <span><span class="dot life"></span>早睡</span>
               <span><span class="dot" style="background:var(--sport);"></span>运动</span>
               <span><span class="dot work"></span>学习</span>
             </div>
