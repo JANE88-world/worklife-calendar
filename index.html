@@ -42,6 +42,8 @@
   --life: #A85852;
   --life-soft: rgba(168, 88, 82, 0.13);
   --ok: #34C759;
+  --sport: #3A965E;
+  --sport-soft: rgba(58, 150, 94, 0.13);
   --sleep-good: #547A61;
   --sleep-good-soft: rgba(84, 122, 97, 0.15);
   --oat-bg: #FAF8F5;
@@ -86,6 +88,8 @@
     --life: #C8756E;
     --life-soft: rgba(200, 117, 110, 0.22);
     --ok: #30D158;
+    --sport: #48B874;
+    --sport-soft: rgba(72, 184, 116, 0.2);
     --sleep-good: #72A282;
     --sleep-good-soft: rgba(114, 162, 130, 0.2);
     --oat-bg: #2C2924;
@@ -121,6 +125,8 @@
   --life: #C8756E;
   --life-soft: rgba(200, 117, 110, 0.22);
   --ok: #30D158;
+  --sport: #48B874;
+  --sport-soft: rgba(72, 184, 116, 0.2);
   --sleep-good: #72A282;
   --sleep-good-soft: rgba(114, 162, 130, 0.2);
   --oat-bg: #2C2924;
@@ -1066,9 +1072,9 @@ button {
 }
 
 .rhythm-pill-btn.sport-on {
-  background: var(--life-soft);
-  border-color: var(--life);
-  color: var(--life);
+  background: var(--sport-soft);
+  border-color: var(--sport);
+  color: var(--sport);
   font-weight: 600;
 }
 
@@ -1151,8 +1157,8 @@ button {
 }
 
 .rhythm-dot-btn.sleep-good { background: var(--sleep-good-soft); color: var(--sleep-good); }
-.rhythm-dot-btn.sleep-late { background: var(--life-soft); color: var(--life); }
-.rhythm-dot-btn.sport-on { background: var(--life); color: #FFFFFF; }
+.rhythm-dot-btn.sleep-late { background: var(--life); color: #FFFFFF; }
+.rhythm-dot-btn.sport-on { background: var(--sport); color: #FFFFFF; }
 .rhythm-dot-btn.study-on { background: var(--work); color: #FFFFFF; }
 
 .rhythm-month-scroll {
@@ -1189,7 +1195,7 @@ button {
 
 .rhythm-bar-cell.sleep-good { background: var(--sleep-good); }
 .rhythm-bar-cell.sleep-late { background: var(--life); }
-.rhythm-bar-cell.sport-on { background: var(--life); }
+.rhythm-bar-cell.sport-on { background: var(--sport); }
 .rhythm-bar-cell.study-on { background: var(--work); }
 
 .rhythm-bar-cell.is-selected {
@@ -2782,7 +2788,7 @@ function renderRhythmKPIs(stats, periodUnit) {
       </div>
       <div class="rhythm-kpi">
         <div class="rhythm-kpi-label">运动</div>
-        <div class="rhythm-kpi-val" style="color:var(--life);">${stats.sport}<small>天 (${stats.sportPct}%)</small></div>
+        <div class="rhythm-kpi-val" style="color:var(--sport);">${stats.sport}<small>天 (${stats.sportPct}%)</small></div>
       </div>
       <div class="rhythm-kpi">
         <div class="rhythm-kpi-label">学习</div>
@@ -2804,7 +2810,7 @@ function renderWeekRhythmMatrix(monStr) {
         ${days.map((dStr) => {
           const h = getHabit(dStr);
           const isLate = h.sleep === 'late';
-          return `<button type="button" class="rhythm-dot-btn ${isLate ? 'sport-on' : ''}" data-habit-date="${dStr}" data-habit-field="sleep" title="${formatDateCN(dStr)} 熬夜">${isLate ? '✓' : '·'}</button>`;
+          return `<button type="button" class="rhythm-dot-btn ${isLate ? 'sleep-late' : ''}" data-habit-date="${dStr}" data-habit-field="sleep" title="${formatDateCN(dStr)} 熬夜">${isLate ? '✓' : '·'}</button>`;
         }).join('')}
 
         <div class="rhythm-week-label">运动</div>
@@ -3158,7 +3164,7 @@ function renderCalendarView() {
             <span style="font-size:13.5px;font-weight:600;color:var(--text);">${isMonthMode ? `${state.calMonth + 1}月节奏复盘` : '本周节奏复盘'}</span>
             <div class="rhythm-kpi-inline tabular">
               <span class="rhythm-kpi-chip">熬夜 <strong style="color:var(--life);">${periodStats.late}</strong>天</span>
-              <span class="rhythm-kpi-chip">运动 <strong style="color:var(--life);">${periodStats.sport}</strong>天 (${periodStats.sportPct}%)</span>
+              <span class="rhythm-kpi-chip">运动 <strong style="color:var(--sport);">${periodStats.sport}</strong>天 (${periodStats.sportPct}%)</span>
               <span class="rhythm-kpi-chip">学习 <strong style="color:var(--work);">${periodStats.study}</strong>天 (${periodStats.studyPct}%)</span>
             </div>
           </div>
@@ -3167,7 +3173,8 @@ function renderCalendarView() {
 
           <div class="rhythm-legend">
             <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-              <span><span class="dot life"></span>熬夜 / 运动</span>
+              <span><span class="dot life"></span>熬夜</span>
+              <span><span class="dot" style="background:var(--sport);"></span>运动</span>
               <span><span class="dot work"></span>学习</span>
             </div>
             <span>点击任意色块/圆点可直接补录 · 占比按已过天数计</span>
