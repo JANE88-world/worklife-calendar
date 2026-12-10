@@ -149,6 +149,44 @@ function handleFullSync_(client) {
     absorbMemos(cloud.memos, cloud.memoTimestamps);
     absorbMemos(client.memos, client.memoTimestamps);
 
+    // 3B. 合并本月/本周规划（按 planTimestamps 取最新）
+    const plans = {};
+    const planTimestamps = {};
+    const absorbPlans = (pObj, tsObj) => {
+      if (!pObj || typeof pObj !== 'object') return;
+      Object.keys(pObj).forEach((planKey) => {
+        const text = String(pObj[planKey] || '');
+        const ts = Number((tsObj && tsObj[planKey]) || 0);
+        if (!(planKey in plans) || ts >= (planTimestamps[planKey] || 0)) {
+          plans[planKey] = text;
+          planTimestamps[planKey] = ts;
+        }
+      });
+    };
+    absorbPlans(cloud.plans, cloud.planTimestamps);
+    absorbPlans(client.plans, client.planTimestamps);
+
+    // 3C. 合并每日生活节奏打卡（熬夜/运动/学习，按 updatedAt 取最新）
+    const habits = {};
+    const absorbHabits = (hObj) => {
+      if (!hObj || typeof hObj !== 'object') return;
+      Object.keys(hObj).forEach((dateKey) => {
+        const rec = hObj[dateKey];
+        if (!rec || typeof rec !== 'object') return;
+        const ts = Number(rec.updatedAt || 0);
+        if (!habits[dateKey] || ts >= Number(habits[dateKey].updatedAt || 0)) {
+          habits[dateKey] = {
+            sleep: rec.sleep === 'good' || rec.sleep === 'late' ? rec.sleep : '',
+            sport: Boolean(rec.sport),
+            study: Boolean(rec.study),
+            updatedAt: ts
+          };
+        }
+      });
+    };
+    absorbHabits(cloud.habits);
+    absorbHabits(client.habits);
+
     let tasks = Object.keys(taskMap).map((k) => taskMap[k]);
 
     // 4. 同步 Google Calendar
@@ -303,6 +341,9 @@ function handleFullSync_(client) {
       tasks: tasks,
       memos: memos,
       memoTimestamps: memoTimestamps,
+      plans: plans,
+      planTimestamps: planTimestamps,
+      habits: habits,
       deletedIds: deletedIds,
       updatedAt: Date.now()
     });
@@ -312,6 +353,9 @@ function handleFullSync_(client) {
       tasks: tasks,
       memos: memos,
       memoTimestamps: memoTimestamps,
+      plans: plans,
+      planTimestamps: planTimestamps,
+      habits: habits,
       deletedIds: deletedIds,
       stats: stats,
       serverTime: Date.now()
