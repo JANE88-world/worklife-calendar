@@ -2067,7 +2067,6 @@ button {
   </div>
 
   <!-- Hidden File Inputs for Import -->
-  <input id="fileImportIcs" type="file" accept=".ics,text/calendar" class="hidden" />
   <input id="fileImportJson" type="file" accept=".json,application/json" class="hidden" />
 
   <!-- Toast -->
@@ -2077,211 +2076,6 @@ button {
 
 (function() {
   'use strict';
-
-  const __ICS__ = (function() {
-/**
- * RFC 5545 .ics Import & Export Utilities
- * Works 100% offline in Safari / iOS PWA
- */
-
-function escapeIcsText(str) {
-  return String(str || '')
-    .replace(/\\/g, '\\\\')
-    .replace(/\r?\n/g, '\\n')
-    .replace(/;/g, '\\;')
-    .replace(/,/g, '\\,');
-}
-
-function unescapeIcsText(str) {
-  return String(str || '')
-    .replace(/\\n/gi, '\n')
-    .replace(/\\,/g, ',')
-    .replace(/\\;/g, ';')
-    .replace(/\\\\/g, '\\');
-}
-
-function pad2(n) {
-  return String(n).padStart(2, '0');
-}
-
-function addOneDay(dateStr) {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const dt = new Date(y, m - 1, d + 1);
-  return `${dt.getFullYear()}${pad2(dt.getMonth() + 1)}${pad2(dt.getDate())}`;
-}
-
-function addOneHour(dateStr, timeStr) {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const [hh, mm] = timeStr.split(':').map(Number);
-  const dt = new Date(y, m - 1, d, hh + 1, mm);
-  return `${dt.getFullYear()}${pad2(dt.getMonth() + 1)}${pad2(dt.getDate())}T${pad2(dt.getHours())}${pad2(dt.getMinutes())}00`;
-}
-
-function inferSlotFromTime(timeStr) {
-  if (!timeStr) return 'allday';
-  const hour = parseInt(timeStr.split(':')[0], 10);
-  if (Number.isNaN(hour)) return 'allday';
-  if (hour < 12) return 'morning';
-  if (hour < 18) return 'afternoon';
-  return 'evening';
-}
-
-function exportTasksToICS(tasks) {
-  const scheduled = tasks.filter((t) => Boolean(t.date));
-  const now = new Date();
-  const stamp = `${now.getUTCFullYear()}${pad2(now.getUTCMonth() + 1)}${pad2(now.getUTCDate())}T${pad2(now.getUTCHours())}${pad2(now.getUTCMinutes())}${pad2(now.getUTCSeconds())}Z`;
-
-  const lines = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//WorkLifeCalendar//iOS PWA//CN',
-    'CALSCALE:GREGORIAN',
-    'X-WR-CALNAME:双轨日历 Work & Life'
-  ];
-
-  for (const t of scheduled) {
-    const prefix = t.domain === 'work' ? '[工作]' : '[生活]';
-    const doneMark = t.done ? '✓ ' : '';
-    const dateCompact = t.date.replace(/-/g, '');
-    const uid = t.googleEventId || `${t.id}@worklife.pwa`;
-
-    lines.push('BEGIN:VEVENT');
-    lines.push(`UID:${uid}`);
-    lines.push(`DTSTAMP:${stamp}`);
-
-    if (t.time) {
-      const hhmm = t.time.replace(':', '') + '00';
-      lines.push(`DTSTART:${dateCompact}T${hhmm}`);
-      lines.push(`DTEND:${addOneHour(t.date, t.time)}`);
-    } else {
-      lines.push(`DTSTART;VALUE=DATE:${dateCompact}`);
-      lines.push(`DTEND;VALUE=DATE:${addOneDay(t.date)}`);
-    }
-
-    lines.push(`SUMMARY:${escapeIcsText(`${doneMark}${prefix} ${t.title}`)}`);
-    if (t.category) {
-      lines.push(`CATEGORIES:${escapeIcsText(t.category)}`);
-    }
-    if (t.note) {
-      lines.push(`DESCRIPTION:${escapeIcsText(t.note)}`);
-    }
-    lines.push('END:VEVENT');
-  }
-
-  lines.push('END:VCALENDAR');
-  return lines.join('\r\n');
-}
-
-function parseIcsDateValue(rawVal) {
-  const val = rawVal.trim();
-  // All-day: YYYYMMDD
-  if (/^\d{8}$/.test(val)) {
-    return {
-      date: `${val.slice(0, 4)}-${val.slice(4, 6)}-${val.slice(6, 8)}`,
-      time: ''
-    };
-  }
-  // UTC timestamp: YYYYMMDDTHHMMSSZ
-  const utcMatch = val.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/);
-  if (utcMatch) {
-    const dt = new Date(Date.UTC(
-      Number(utcMatch[1]),
-      Number(utcMatch[2]) - 1,
-      Number(utcMatch[3]),
-      Number(utcMatch[4]),
-      Number(utcMatch[5]),
-      Number(utcMatch[6])
-    ));
-    return {
-      date: `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`,
-      time: `${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`
-    };
-  }
-  // Floating / TZID local timestamp: YYYYMMDDTHHMMSS
-  const localMatch = val.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})/);
-  if (localMatch) {
-    return {
-      date: `${localMatch[1]}-${localMatch[2]}-${localMatch[3]}`,
-      time: `${localMatch[4]}:${localMatch[5]}`
-    };
-  }
-  return { date: '', time: '' };
-}
-
-function parseICS(icsText) {
-  // RFC 5545 line unfolding
-  const unfolded = String(icsText || '').replace(/\r?\n[ \t]/g, '');
-  const rawLines = unfolded.split(/\r?\n/);
-
-  const events = [];
-  let current = null;
-
-  for (const line of rawLines) {
-    if (line === 'BEGIN:VEVENT') {
-      current = {};
-      continue;
-    }
-    if (line === 'END:VEVENT') {
-      if (current && current.summary) {
-        events.push(current);
-      }
-      current = null;
-      continue;
-    }
-    if (!current) continue;
-
-    const colonIdx = line.indexOf(':');
-    if (colonIdx === -1) continue;
-    const keyPart = line.slice(0, colonIdx).toUpperCase();
-    const valPart = line.slice(colonIdx + 1);
-    const propName = keyPart.split(';')[0];
-
-    if (propName === 'UID') current.uid = valPart.trim();
-    else if (propName === 'SUMMARY') current.summary = unescapeIcsText(valPart).trim();
-    else if (propName === 'DESCRIPTION') current.description = unescapeIcsText(valPart).trim();
-    else if (propName === 'CATEGORIES') current.category = unescapeIcsText(valPart).split(',')[0].trim();
-    else if (propName === 'DTSTART') {
-      const parsed = parseIcsDateValue(valPart);
-      current.date = parsed.date;
-      current.time = parsed.time;
-    }
-  }
-
-  return events.map((ev) => {
-    let title = ev.summary || '未命名日程';
-    let done = false;
-    let domain = 'work';
-
-    if (/^[✓✔]\s*/.test(title)) {
-      done = true;
-      title = title.replace(/^[✓✔]\s*/, '').trim();
-    }
-
-    if (/^\[生活\]/.test(title) || /生活|健身|运动|旅行|聚餐|晚餐|看展|画画|体检|家庭|生日/.test(title)) {
-      domain = 'life';
-    }
-    if (/^\[工作\]/.test(title)) {
-      domain = 'work';
-    }
-    title = title.replace(/^\[(工作|生活)\]\s*/, '').trim();
-
-    return {
-      icsUid: ev.uid || '',
-      title,
-      domain,
-      category: ev.category || (domain === 'work' ? '日历导入' : '生活日程'),
-      date: ev.date || '',
-      time: ev.time || '',
-      slot: inferSlotFromTime(ev.time),
-      priority: 'medium',
-      done,
-      note: ev.description || ''
-    };
-  });
-}
-
-    return { exportTasksToICS, parseICS, inferSlotFromTime };
-  })();
 
   const __GAS__ = (function() {
 /**
@@ -2365,11 +2159,18 @@ async function syncWithAppsScript({
   })();
 
   (function() {
-    const { exportTasksToICS, parseICS, inferSlotFromTime } = __ICS__;
     const { testAppsScriptConnection, syncWithAppsScript } = __GAS__;
 
+const APP_VERSION = 'v1.8.1';
 
-const APP_VERSION = 'v1.8.0';
+function inferSlotFromTime(timeStr) {
+  if (!timeStr) return 'allday';
+  const hour = parseInt(timeStr.split(':')[0], 10);
+  if (Number.isNaN(hour)) return 'allday';
+  if (hour < 12) return 'morning';
+  if (hour < 18) return 'afternoon';
+  return 'evening';
+}
 
 const KEYS = {
   TASKS: 'wl_ios_tasks_v1',
@@ -2526,6 +2327,7 @@ const state = {
   lastSyncError: '',
   showSecretKey: false,
   guideOpen: false,
+  advancedOpen: false,
   confirmClearStep: false,
   latestVersion: '',
   latestNotes: '',
@@ -3693,63 +3495,54 @@ function renderSettingsView() {
           </div>
         </section>
 
-        <!-- .ics Import / Export -->
-        <div class="section-head"><span>.ics 日历文件互通（离线备用）</span></div>
-    <section class="settings-group">
-      <button type="button" id="btnExportIcs" class="settings-row settings-row-clickable">
-        <div>
-          <div class="settings-label">导出 .ics 日历文件</div>
-          <div class="settings-desc">可导入苹果日历或 Google Calendar</div>
-        </div>
-        <span style="color:var(--work);font-weight:600;">导出</span>
-      </button>
-      <button type="button" id="btnImportIcs" class="settings-row settings-row-clickable">
-        <div>
-          <div class="settings-label">导入 .ics 日历文件</div>
-          <div class="settings-desc">将外部日历文件合并进本应用</div>
-        </div>
-        <span style="color:var(--work);font-weight:600;">导入</span>
-      </button>
-    </section>
+        <!-- Appearance & Collapsible Advanced Data Backup -->
+        <div class="section-head"><span>外观与数据</span></div>
+        <section class="settings-group">
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">外观主题</div>
+              <div class="settings-desc">适配 iPhone 浅色与深色模式</div>
+            </div>
+            <div class="segmented" style="width:168px;">
+              <button type="button" data-set-theme="auto" class="${state.settings.theme === 'auto' ? 'active' : ''}">自动</button>
+              <button type="button" data-set-theme="light" class="${state.settings.theme === 'light' ? 'active' : ''}">浅色</button>
+              <button type="button" data-set-theme="dark" class="${state.settings.theme === 'dark' ? 'active' : ''}">深色</button>
+            </div>
+          </div>
 
-    <!-- Appearance & Local Backup -->
-    <div class="section-head"><span>外观与数据管理</span></div>
-    <section class="settings-group">
-      <div class="settings-row">
-        <div>
-          <div class="settings-label">外观主题</div>
-          <div class="settings-desc">适配 iPhone 浅色与深色模式</div>
-        </div>
-        <div class="segmented" style="width:168px;">
-          <button type="button" data-set-theme="auto" class="${state.settings.theme === 'auto' ? 'active' : ''}">自动</button>
-          <button type="button" data-set-theme="light" class="${state.settings.theme === 'light' ? 'active' : ''}">浅色</button>
-          <button type="button" data-set-theme="dark" class="${state.settings.theme === 'dark' ? 'active' : ''}">深色</button>
-        </div>
-      </div>
+          <button type="button" id="btnToggleAdvanced" class="settings-row settings-row-clickable">
+            <div>
+              <div class="settings-label">高级与数据备份</div>
+              <div class="settings-desc">本地 JSON 存档导出、恢复与清空本机缓存</div>
+            </div>
+            <span style="color:var(--text-3);font-size:13px;">${state.advancedOpen ? '收起 ▴' : '展开 ▾'}</span>
+          </button>
 
-      <button type="button" id="btnExportJson" class="settings-row settings-row-clickable">
-        <div>
-          <div class="settings-label">手动导出备份 (.json)</div>
-          <div class="settings-desc">保存一份本地快照文件</div>
-        </div>
-        <span style="color:var(--text-3);">›</span>
-      </button>
+          ${state.advancedOpen ? `
+            <button type="button" id="btnExportJson" class="settings-row settings-row-clickable">
+              <div>
+                <div class="settings-label">手动导出备份 (.json)</div>
+                <div class="settings-desc">保存一份本地快照文件</div>
+              </div>
+              <span style="color:var(--text-3);">›</span>
+            </button>
 
-      <button type="button" id="btnImportJson" class="settings-row settings-row-clickable">
-        <div>
-          <div class="settings-label">从本地备份恢复 (.json)</div>
-          <div class="settings-desc">导入之前保存的 JSON 文件</div>
-        </div>
-        <span style="color:var(--text-3);">›</span>
-      </button>
+            <button type="button" id="btnImportJson" class="settings-row settings-row-clickable">
+              <div>
+                <div class="settings-label">从本地备份恢复 (.json)</div>
+                <div class="settings-desc">导入之前保存的 JSON 文件</div>
+              </div>
+              <span style="color:var(--text-3);">›</span>
+            </button>
 
-      <button type="button" id="btnClearData" class="settings-row settings-row-clickable">
-        <div>
-          <div class="settings-label" style="color:var(--danger);">${state.confirmClearStep ? '再次点击确认清空本地数据' : '清空当前手机本地数据'}</div>
-          <div class="settings-desc">${state.confirmClearStep ? '确认后将清空本机示例或本地记录' : '快速清空示例，从空白日历开始'}</div>
-        </div>
-        <span style="color:var(--danger);font-weight:600;">${state.confirmClearStep ? '确认' : '清空'}</span>
-      </button>
+            <button type="button" id="btnClearData" class="settings-row settings-row-clickable">
+              <div>
+                <div class="settings-label" style="color:var(--danger);">${state.confirmClearStep ? '再次点击确认清空本地数据' : '清空当前手机本地数据'}</div>
+                <div class="settings-desc">${state.confirmClearStep ? '确认后将清空本机示例或本地记录' : '快速清空示例，从空白日历开始'}</div>
+              </div>
+              <span style="color:var(--danger);font-weight:600;">${state.confirmClearStep ? '确认' : '清空'}</span>
+            </button>
+          ` : ''}
         </section>
         <div class="app-version-footer tabular">双轨日历 · Work &amp; Life · ${APP_VERSION}</div>
       </div>
@@ -4109,18 +3902,13 @@ function bindDynamicEvents() {
     };
   });
 
-  const btnExportIcs = document.getElementById('btnExportIcs');
-  if (btnExportIcs) {
-    btnExportIcs.onclick = () => {
-      const ics = exportTasksToICS(state.tasks);
-      downloadFile(`worklife_calendar_${todayStr}.ics`, ics, 'text/calendar;charset=utf-8');
-      showToast('已导出 .ics 日历文件');
+  const btnToggleAdvanced = document.getElementById('btnToggleAdvanced');
+  if (btnToggleAdvanced) {
+    btnToggleAdvanced.onclick = () => {
+      state.advancedOpen = !state.advancedOpen;
+      state.confirmClearStep = false;
+      render();
     };
-  }
-
-  const btnImportIcs = document.getElementById('btnImportIcs');
-  if (btnImportIcs) {
-    btnImportIcs.onclick = () => document.getElementById('fileImportIcs').click();
   }
 
   document.querySelectorAll('[data-set-theme]').forEach((btn) => {
@@ -4389,36 +4177,6 @@ function initStaticBindings() {
     render();
     showToast('已删除事项');
     scheduleAutoSync();
-  };
-
-  // File Import: .ics
-  document.getElementById('fileImportIcs').onchange = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const imported = parseICS(reader.result);
-        let added = 0;
-        for (const item of imported) {
-          const dup = state.tasks.some(
-            (t) => (item.icsUid && t.icsUid === item.icsUid) || (t.date === item.date && t.title === item.title)
-          );
-          if (!dup) {
-            state.tasks.push({ id: uid(), ...item, updatedAt: Date.now() });
-            added++;
-          }
-        }
-        saveAll();
-        render();
-        showToast(`已从 .ics 导入 ${added} 条新日程`);
-        scheduleAutoSync();
-      } catch {
-        showToast('.ics 文件解析失败');
-      }
-    };
-    reader.readAsText(file);
-    e.target.value = '';
   };
 
   // File Import: JSON backup
