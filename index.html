@@ -2435,6 +2435,7 @@ const state = {
   selectedDate: todayStr,
   listFilter: 'all',       // 'all' | 'work' | 'life' | 'inbox' | 'high' | 'done'
   listSearch: '',
+  quickDraft: '',
   tasks: [],
   memos: {},
   memoTimestamps: {},
@@ -2463,6 +2464,24 @@ const state = {
 let formDomain = 'work';
 let formPrio = 'medium';
 let autoSyncTimer = null;
+let localChangeCounter = 0;
+let isComposingText = false;
+let pendingRenderAfterBlur = false;
+let blurRenderTimer = null;
+
+function markLocalChange() {
+  localChangeCounter++;
+}
+
+function isUserEditingText() {
+  if (isComposingText) return true;
+  const active = document.activeElement;
+  if (!active) return false;
+  const main = document.getElementById('mainView');
+  if (!main || !main.contains(active)) return false;
+  const tag = active.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA';
+}
 
 function loadAll() {
   try {
@@ -2567,12 +2586,101 @@ function isCloudConfigured() {
 // Cloud Sync Engine (Google Apps Script: Calendar + Drive Backup)
 // =========================================================================
 
-function scheduleAutoSync() {
+function scheduleAutoSync(delayMs = 1800) {
   if (!isCloudConfigured() || !state.settings.autoSync) return;
   clearTimeout(autoSyncTimer);
   autoSyncTimer = setTimeout(() => {
+    if (isComposingText) {
+      scheduleAutoSync(1500);
+      return;
+    }
     runCloudSync({ silent: true });
-  }, 1600);
+  }, delayMs);
+}
+
+function mergeCloudResponse(res, sentDeletedGcalIds) {
+  // 1. Merge deletedIds tombstones
+  if (res.deletedIds && typeof res.deletedIds === 'object') {
+    for (const [id, ts] of Object.entries(res.deletedIds)) {
+      const nTs = Number(ts) || 0;
+      if (!state.deletedIds[id] || nTs > state.deletedIds[id]) {
+        state.deletedIds[id] = nTs;
+      }
+    }
+  }
+
+  // 2. Merge tasks by id + updatedAt (local newer edits always win)
+  if (Array.isArray(res.tasks)) {
+    const taskMap = new Map();
+    for (const rt of res.tasks) {
+      if (!rt || !rt.id) continue;
+      if (state.deletedIds[rt.id] && state.deletedIds[rt.id] >= (rt.updatedAt || 0)) continue;
+      taskMap.set(rt.id, { ...rt });
+    }
+    for (const lt of state.tasks) {
+      if (!lt || !lt.id) continue;
+      if (state.deletedIds[lt.id] && state.deletedIds[lt.id] >= (lt.updatedAt || 0)) continue;
+      const remote = taskMap.get(lt.id);
+      if (!remote || (lt.updatedAt || 0) > (remote.updatedAt || 0)) {
+        // Keep local newer fields, but retain googleEventId/googleCalendarId if cloud just assigned one
+        taskMap.set(lt.id, {
+          ...(remote || {}),
+          ...lt,
+          googleEventId: lt.googleEventId || (remote && remote.googleEventId) || undefined,
+          googleCalendarId: lt.googleCalendarId || (remote && remote.googleCalendarId) || undefined
+        });
+      }
+    }
+    state.tasks = Array.from(taskMap.values());
+  }
+
+  // 3. Merge memos key-by-key by memoTimestamps (never overwrite newer local typing!)
+  if (res.memos && typeof res.memos === 'object') {
+    const remoteTsMap = (res.memoTimestamps && typeof res.memoTimestamps === 'object') ? res.memoTimestamps : {};
+    for (const [k, text] of Object.entries(res.memos)) {
+      const rTs = Number(remoteTsMap[k] || 0);
+      const lTs = Number(state.memoTimestamps[k] || 0);
+      if (!(k in state.memos) || rTs > lTs) {
+        state.memos[k] = String(text || '');
+        state.memoTimestamps[k] = rTs;
+      }
+    }
+  }
+
+  // 4. Merge monthly/weekly plans key-by-key by planTimestamps
+  if (res.plans && typeof res.plans === 'object') {
+    const remoteTsMap = (res.planTimestamps && typeof res.planTimestamps === 'object') ? res.planTimestamps : {};
+    for (const [k, text] of Object.entries(res.plans)) {
+      const rTs = Number(remoteTsMap[k] || 0);
+      const lTs = Number(state.planTimestamps[k] || 0);
+      if (!(k in state.plans) || rTs > lTs) {
+        state.plans[k] = String(text || '');
+        state.planTimestamps[k] = rTs;
+      }
+    }
+  }
+
+  // 5. Merge daily habits by updatedAt
+  if (res.habits && typeof res.habits === 'object') {
+    for (const [dKey, rec] of Object.entries(res.habits)) {
+      if (!rec || typeof rec !== 'object') continue;
+      const rTs = Number(rec.updatedAt || 0);
+      const lTs = Number((state.habits[dKey] && state.habits[dKey].updatedAt) || 0);
+      if (!state.habits[dKey] || rTs > lTs) {
+        state.habits[dKey] = {
+          sleep: rec.sleep === 'good' || rec.sleep === 'late' ? rec.sleep : '',
+          sport: Boolean(rec.sport),
+          study: Boolean(rec.study),
+          updatedAt: rTs
+        };
+      }
+    }
+  }
+
+  // 6. Remove only the Google deletion queue items that were actually sent in this sync
+  if (sentDeletedGcalIds.size > 0) {
+    state.deletedGoogleEvents = state.deletedGoogleEvents.filter((d) => !sentDeletedGcalIds.has(d.eventId));
+  }
 }
 
 async function runCloudSync({ silent = false } = {}) {
@@ -2590,6 +2698,9 @@ async function runCloudSync({ silent = false } = {}) {
     if (!silent) showToast('当前离线，已保存在手机本地，联网后自动同步');
     return;
   }
+
+  const startChangeCounter = localChangeCounter;
+  const sentDeletedGcalIds = new Set(state.deletedGoogleEvents.map((d) => d.eventId));
 
   state.isSyncing = true;
   state.lastSyncError = '';
@@ -2609,14 +2720,7 @@ async function runCloudSync({ silent = false } = {}) {
       deletedGoogleEvents: state.deletedGoogleEvents
     });
 
-    if (Array.isArray(res.tasks)) state.tasks = res.tasks;
-    if (res.memos && typeof res.memos === 'object') state.memos = res.memos;
-    if (res.memoTimestamps && typeof res.memoTimestamps === 'object') state.memoTimestamps = res.memoTimestamps;
-    if (res.plans && typeof res.plans === 'object') state.plans = res.plans;
-    if (res.planTimestamps && typeof res.planTimestamps === 'object') state.planTimestamps = res.planTimestamps;
-    if (res.habits && typeof res.habits === 'object') state.habits = res.habits;
-    if (res.deletedIds && typeof res.deletedIds === 'object') state.deletedIds = res.deletedIds;
-    state.deletedGoogleEvents = [];
+    mergeCloudResponse(res, sentDeletedGcalIds);
 
     const now = new Date();
     state.settings.lastSyncAt = `${pad2(now.getMonth() + 1)}/${pad2(now.getDate())} ${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
@@ -2635,7 +2739,20 @@ async function runCloudSync({ silent = false } = {}) {
     }
   } finally {
     state.isSyncing = false;
-    render();
+    renderTopNav();
+
+    // NEVER wipe active input/textarea DOM while user is typing!
+    if (silent && isUserEditingText()) {
+      pendingRenderAfterBlur = true;
+    } else {
+      pendingRenderAfterBlur = false;
+      render();
+    }
+
+    // If user typed or edited anything while sync was in-flight, queue one clean follow-up sync
+    if (localChangeCounter !== startChangeCounter && state.settings.autoSync) {
+      scheduleAutoSync(2500);
+    }
   }
 }
 
@@ -2736,6 +2853,7 @@ function toggleHabit(dateStr, field) {
   }
   cur.updatedAt = Date.now();
   state.habits[dateStr] = cur;
+  markLocalChange();
   saveAll();
   render();
   scheduleAutoSync();
@@ -2978,7 +3096,7 @@ function renderTodayView() {
 
           <section class="card quick-add">
             <form id="todayQuickForm" class="quick-add-row">
-              <input id="todayQuickInput" class="input-pill" type="text" placeholder="快速记一件今日事项..." />
+              <input id="todayQuickInput" class="input-pill" type="text" value="${escapeHtml(state.quickDraft)}" placeholder="快速记一件今日事项..." />
               <button class="btn-primary" type="submit">添加</button>
             </form>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
@@ -3359,7 +3477,7 @@ function renderSettingsView() {
       <div class="settings-row">
         <div>
           <div class="settings-label">编辑后自动静默同步</div>
-          <div class="settings-desc">记完事项 1.5 秒后自动写入 Google 日历与云端</div>
+          <div class="settings-desc">停止输入或离开文本框后静默同步，绝不打断输入</div>
         </div>
         <div class="segmented" style="width:112px;">
           <button type="button" data-autosync="on" class="${state.settings.autoSync ? 'active' : ''}">开启</button>
@@ -3486,6 +3604,13 @@ function bindDynamicEvents() {
     btn.onclick = () => { state.todayGroupBy = btn.dataset.tgroup; render(); };
   });
 
+  const todayQuickInput = document.getElementById('todayQuickInput');
+  if (todayQuickInput) {
+    todayQuickInput.oninput = (e) => {
+      state.quickDraft = e.target.value;
+    };
+  }
+
   const todayQuickForm = document.getElementById('todayQuickForm');
   if (todayQuickForm) {
     todayQuickForm.onsubmit = (e) => {
@@ -3493,6 +3618,7 @@ function bindDynamicEvents() {
       const inp = document.getElementById('todayQuickInput');
       const title = inp.value.trim();
       if (!title) return;
+      state.quickDraft = '';
       state.tasks.push({
         id: uid(),
         title,
@@ -3506,6 +3632,7 @@ function bindDynamicEvents() {
         note: '',
         updatedAt: Date.now()
       });
+      markLocalChange();
       saveAll();
       render();
       showToast('已添加到今日');
@@ -3520,8 +3647,12 @@ function bindDynamicEvents() {
       autoResizeMemo(e.target);
       state.memos[todayStr] = e.target.value;
       state.memoTimestamps[todayStr] = Date.now();
+      markLocalChange();
       saveAll();
-      scheduleAutoSync();
+      if (!isComposingText) scheduleAutoSync(4500);
+    };
+    todayMemo.onblur = () => {
+      if (isCloudConfigured() && state.settings.autoSync) scheduleAutoSync(600);
     };
   }
 
@@ -3598,8 +3729,12 @@ function bindDynamicEvents() {
       autoResizeMemo(e.target);
       state.memos[state.selectedDate] = e.target.value;
       state.memoTimestamps[state.selectedDate] = Date.now();
+      markLocalChange();
       saveAll();
-      scheduleAutoSync();
+      if (!isComposingText) scheduleAutoSync(4500);
+    };
+    selectedDayMemo.onblur = () => {
+      if (isCloudConfigured() && state.settings.autoSync) scheduleAutoSync(600);
     };
   }
 
@@ -3612,9 +3747,13 @@ function bindDynamicEvents() {
       if (pKey) {
         state.plans[pKey] = e.target.value;
         state.planTimestamps[pKey] = Date.now();
+        markLocalChange();
         saveAll();
-        scheduleAutoSync();
+        if (!isComposingText) scheduleAutoSync(4500);
       }
+    };
+    periodPlanInput.onblur = () => {
+      if (isCloudConfigured() && state.settings.autoSync) scheduleAutoSync(600);
     };
   }
 
@@ -3653,6 +3792,7 @@ function bindDynamicEvents() {
       if (t) {
         t.done = !t.done;
         t.updatedAt = Date.now();
+        markLocalChange();
         saveAll();
         render();
         scheduleAutoSync();
@@ -3674,6 +3814,7 @@ function bindDynamicEvents() {
       if (t) {
         t.date = todayStr;
         t.updatedAt = Date.now();
+        markLocalChange();
         saveAll();
         render();
         showToast('已排入今天');
@@ -3995,6 +4136,7 @@ function initStaticBindings() {
       state.calMonth = dt.getMonth();
     }
 
+    markLocalChange();
     saveAll();
     closeSheet();
     render();
@@ -4014,6 +4156,7 @@ function initStaticBindings() {
       }
     }
     state.tasks = state.tasks.filter((t) => t.id !== id);
+    markLocalChange();
     saveAll();
     closeSheet();
     render();
@@ -4080,6 +4223,27 @@ function initStaticBindings() {
     reader.readAsText(file);
     e.target.value = '';
   };
+
+  // Track IME composition (Chinese pinyin) & defer pending sync renders until user stops typing
+  const mainEl = document.getElementById('mainView');
+  if (mainEl) {
+    mainEl.addEventListener('compositionstart', () => {
+      isComposingText = true;
+    });
+    mainEl.addEventListener('compositionend', () => {
+      isComposingText = false;
+    });
+    mainEl.addEventListener('focusout', () => {
+      if (!pendingRenderAfterBlur) return;
+      clearTimeout(blurRenderTimer);
+      blurRenderTimer = setTimeout(() => {
+        if (pendingRenderAfterBlur && !isUserEditingText()) {
+          pendingRenderAfterBlur = false;
+          render();
+        }
+      }, 150);
+    });
+  }
 
   // Auto-sync gently when returning to the app on iPhone (if > 60s since last sync)
   document.addEventListener('visibilitychange', () => {
