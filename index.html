@@ -403,6 +403,73 @@ button {
   line-height: 1.45;
 }
 
+/* Update Available Banner */
+.update-banner {
+  background: var(--work-soft);
+  border: 1px solid var(--work);
+  border-radius: var(--radius-lg);
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.update-banner-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.update-banner-text strong {
+  color: var(--work);
+  font-size: 13px;
+  display: block;
+}
+
+.update-banner-text span {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.version-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.version-badge.has-new {
+  background: var(--life-soft);
+  color: var(--life);
+}
+
+.app-version-footer {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-3);
+  padding: 6px 0 2px;
+}
+
+.tab-btn {
+  position: relative;
+}
+
+.tab-update-dot {
+  position: absolute;
+  top: 6px;
+  right: calc(50% - 16px);
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--life);
+}
+
 /* Hero Balance Card */
 .hero-card {
   display: flex;
@@ -2302,6 +2369,8 @@ async function syncWithAppsScript({
     const { testAppsScriptConnection, syncWithAppsScript } = __GAS__;
 
 
+const APP_VERSION = 'v1.8.0';
+
 const KEYS = {
   TASKS: 'wl_ios_tasks_v1',
   MEMOS: 'wl_ios_memos_v1',
@@ -2457,7 +2526,11 @@ const state = {
   lastSyncError: '',
   showSecretKey: false,
   guideOpen: false,
-  confirmClearStep: false
+  confirmClearStep: false,
+  latestVersion: '',
+  latestNotes: '',
+  isCheckingUpdate: false,
+  isUpdatingApp: false
 };
 
 // Form Modal state
@@ -2580,6 +2653,88 @@ function isStandalonePWA() {
 
 function isCloudConfigured() {
   return Boolean(state.settings.appsScriptUrl.trim() && state.settings.appsScriptKey.trim());
+}
+
+function hasNewVersion() {
+  return Boolean(state.latestVersion && state.latestVersion !== APP_VERSION);
+}
+
+// =========================================================================
+// App Version Check & One-Tap Auto Update (iOS PWA Safe)
+// =========================================================================
+
+async function applyAppUpdate(targetVersion) {
+  if (state.isUpdatingApp) return;
+  state.isUpdatingApp = true;
+  saveAll();
+  showToast(`正在更新至 ${targetVersion || '最新版本'}...`);
+
+  try {
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      for (const reg of regs) {
+        try { await reg.update(); } catch (_) {}
+        if (reg.waiting) {
+          try { reg.waiting.postMessage('SKIP_WAITING'); } catch (_) {}
+        }
+      }
+    }
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+  } catch (_) {}
+
+  const ver = encodeURIComponent(targetVersion || APP_VERSION);
+  const targetUrl = `./index.html?v=${ver}&t=${Date.now()}`;
+  setTimeout(() => {
+    window.location.replace(targetUrl);
+  }, 260);
+}
+
+async function checkAppUpdate({ autoApply = false, silent = false } = {}) {
+  if (state.isCheckingUpdate || state.isUpdatingApp) return;
+  if (!navigator.onLine) {
+    if (!silent) showToast('当前离线，联网后即可检查版本更新');
+    return;
+  }
+
+  state.isCheckingUpdate = true;
+  if (!silent && !isUserEditingText()) render();
+
+  try {
+    const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const remoteVer = String((data && data.version) || '').trim();
+    state.latestVersion = remoteVer;
+    state.latestNotes = String((data && data.notes) || '').trim();
+
+    if (remoteVer && remoteVer !== APP_VERSION) {
+      if (autoApply) {
+        state.isCheckingUpdate = false;
+        await applyAppUpdate(remoteVer);
+        return;
+      }
+      if (!silent) {
+        showToast(`发现新版本 ${remoteVer}，点击立即更新`);
+      }
+    } else if (!silent) {
+      showToast(`当前已是最新版本 (${APP_VERSION})`);
+    }
+  } catch (err) {
+    if (!silent) {
+      showToast('检查更新失败，请稍后重试');
+    }
+  } finally {
+    state.isCheckingUpdate = false;
+    renderTopNav();
+    if (!isUserEditingText()) {
+      render();
+    } else {
+      pendingRenderAfterBlur = true;
+    }
+  }
 }
 
 // =========================================================================
@@ -2793,6 +2948,18 @@ function renderTopNav() {
 
   document.querySelectorAll('.tab-btn, .desktop-tab-btn').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.tab === state.tab);
+    if (btn.dataset.tab === 'settings' && btn.classList.contains('tab-btn')) {
+      let badge = btn.querySelector('.tab-update-dot');
+      if (hasNewVersion()) {
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'tab-update-dot';
+          btn.appendChild(badge);
+        }
+      } else if (badge) {
+        badge.remove();
+      }
+    }
   });
 
   const fabEl = document.getElementById('fabAdd');
@@ -3054,6 +3221,16 @@ function renderTodayView() {
   const memo = state.memos[todayStr] || '';
 
   return `
+    ${hasNewVersion() ? `
+      <div class="update-banner">
+        <div class="update-banner-text">
+          <strong>发现新版本 ${escapeHtml(state.latestVersion)}</strong>
+          <span>${escapeHtml(state.latestNotes || '点击右侧按钮自动刷新到最新版，本地数据不会丢失')}</span>
+        </div>
+        <button type="button" id="btnBannerUpdate" class="btn-primary" style="height:34px;padding:0 13px;font-size:12.5px;flex-shrink:0;">立即更新</button>
+      </div>
+    ` : ''}
+
     ${showInstallHint ? `
       <div class="install-banner">
         <div style="font-size:18px;line-height:1;">📱</div>
@@ -3488,6 +3665,34 @@ function renderSettingsView() {
       </div>
 
       <div class="desktop-col">
+        <!-- App Version & One-Tap Update -->
+        <div class="section-head">
+          <span>版本与更新</span>
+          <span class="version-badge tabular ${hasNewVersion() ? 'has-new' : ''}">
+            ${hasNewVersion() ? `新版本 ${escapeHtml(state.latestVersion)}` : `当前 ${APP_VERSION}`}
+          </span>
+        </div>
+        <section class="settings-group">
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">当前版本 <span class="tabular" style="font-weight:700;">${APP_VERSION}</span></div>
+              <div class="settings-desc">
+                ${hasNewVersion()
+                  ? `检测到新版 ${escapeHtml(state.latestVersion)}${state.latestNotes ? `：${escapeHtml(state.latestNotes)}` : ''}（更新不丢数据）`
+                  : '点击按钮自动检测新版本并一键刷新缓存（本地数据安全保留）'}
+              </div>
+            </div>
+          </div>
+          <div class="field-stack" style="border-top:0.5px solid var(--separator);padding-top:10px;">
+            <div style="display:flex;gap:8px;">
+              <button type="button" id="btnCheckUpdate" class="btn-primary" style="flex:1;" ${state.isCheckingUpdate || state.isUpdatingApp ? 'disabled' : ''}>
+                ${state.isUpdatingApp ? '正在更新...' : (state.isCheckingUpdate ? '检查中...' : (hasNewVersion() ? `立即更新至 ${escapeHtml(state.latestVersion)}` : '检查并自动更新'))}
+              </button>
+              <button type="button" id="btnForceRefresh" class="btn-secondary" ${state.isUpdatingApp ? 'disabled' : ''}>强制刷新</button>
+            </div>
+          </div>
+        </section>
+
         <!-- .ics Import / Export -->
         <div class="section-head"><span>.ics 日历文件互通（离线备用）</span></div>
     <section class="settings-group">
@@ -3546,6 +3751,7 @@ function renderSettingsView() {
         <span style="color:var(--danger);font-weight:600;">${state.confirmClearStep ? '确认' : '清空'}</span>
       </button>
         </section>
+        <div class="app-version-footer tabular">双轨日历 · Work &amp; Life · ${APP_VERSION}</div>
       </div>
     </div>
   `;
@@ -3587,6 +3793,11 @@ function autoResizeMemo(el) {
 }
 
 function bindDynamicEvents() {
+  const btnBannerUpdate = document.getElementById('btnBannerUpdate');
+  if (btnBannerUpdate) {
+    btnBannerUpdate.onclick = () => applyAppUpdate(state.latestVersion);
+  }
+
   const btnDismiss = document.getElementById('btnDismissInstall');
   if (btnDismiss) {
     btnDismiss.onclick = () => {
@@ -3872,6 +4083,22 @@ function bindDynamicEvents() {
   const btnSyncNow = document.getElementById('btnSyncNow');
   if (btnSyncNow) {
     btnSyncNow.onclick = () => runCloudSync({ silent: false });
+  }
+
+  const btnCheckUpdate = document.getElementById('btnCheckUpdate');
+  if (btnCheckUpdate) {
+    btnCheckUpdate.onclick = () => {
+      if (hasNewVersion()) {
+        applyAppUpdate(state.latestVersion);
+      } else {
+        checkAppUpdate({ autoApply: true, silent: false });
+      }
+    };
+  }
+
+  const btnForceRefresh = document.getElementById('btnForceRefresh');
+  if (btnForceRefresh) {
+    btnForceRefresh.onclick = () => applyAppUpdate(state.latestVersion || APP_VERSION);
   }
 
   document.querySelectorAll('[data-autosync]').forEach((btn) => {
@@ -4245,12 +4472,13 @@ function initStaticBindings() {
     });
   }
 
-  // Auto-sync gently when returning to the app on iPhone (if > 60s since last sync)
+  // Auto-sync & silent version check when returning to the app on iPhone
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && isCloudConfigured() && state.settings.autoSync) {
-      if (Date.now() - (state.settings.lastSyncMs || 0) > 60000) {
+    if (document.visibilityState === 'visible') {
+      if (isCloudConfigured() && state.settings.autoSync && Date.now() - (state.settings.lastSyncMs || 0) > 60000) {
         runCloudSync({ silent: true });
       }
+      checkAppUpdate({ autoApply: false, silent: true });
     }
   });
 }
@@ -4266,10 +4494,11 @@ loadAll();
 initStaticBindings();
 render();
 
-// Initial silent sync on launch if already configured
+// Initial silent sync & version check on launch
 if (isCloudConfigured() && state.settings.autoSync) {
   setTimeout(() => runCloudSync({ silent: true }), 800);
 }
+setTimeout(() => checkAppUpdate({ autoApply: false, silent: true }), 2000);
 
   })();
 })();
